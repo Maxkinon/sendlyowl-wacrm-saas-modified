@@ -74,6 +74,19 @@ export const chartColors = {
     fill: "fill-teal-600",
     text: "text-teal-600",
   },
+  // Theme tokens: follow the active accent (globals.css --chart-*).
+  primary: {
+    bg: "bg-chart-1",
+    stroke: "stroke-chart-1",
+    fill: "fill-chart-1",
+    text: "text-chart-1",
+  },
+  accent: {
+    bg: "bg-chart-2",
+    stroke: "stroke-chart-2",
+    fill: "fill-chart-2",
+    text: "text-chart-2",
+  },
 } as const satisfies {
   [color: string]: {
     [key in ColorUtility]: string

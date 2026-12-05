@@ -14,6 +14,7 @@
  */
 
 export const THEME_IDS = [
+  "terracotta",
   "violet",
   "emerald",
   "cobalt",
@@ -23,7 +24,7 @@ export const THEME_IDS = [
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
-export const DEFAULT_THEME: ThemeId = "violet";
+export const DEFAULT_THEME: ThemeId = "terracotta";
 
 export const STORAGE_KEY = "wacrm.theme";
 
@@ -43,7 +44,9 @@ export const MODES = ["light", "dark"] as const;
 
 export type Mode = (typeof MODES)[number];
 
-export const DEFAULT_MODE: Mode = "dark";
+// Light is the default for Sendly's warm minimalist look. A visitor
+// who already picked dark keeps it (saved under MODE_STORAGE_KEY).
+export const DEFAULT_MODE: Mode = "light";
 
 export const MODE_STORAGE_KEY = "wacrm.mode";
 
@@ -68,9 +71,15 @@ export interface ThemeMeta {
 
 export const THEMES: ReadonlyArray<ThemeMeta> = [
   {
+    id: "terracotta",
+    name: "Terracotta",
+    tagline: "The Sendly default — warm, calm and grounded.",
+    swatch: "oklch(0.58 0.15 40)",
+  },
+  {
     id: "violet",
     name: "Violet",
-    tagline: "The default — confident, slightly playful.",
+    tagline: "Confident, slightly playful.",
     swatch: "oklch(0.526 0.247 293)",
   },
   {

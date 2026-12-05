@@ -140,9 +140,11 @@ export type ConditionOperator =
   | "equals"
   | "contains"
   | "present"
-  | "absent";
-
-export type ConditionSubject = "var" | "tag" | "contact_field";
+  | "absent"
+  | "greater_than"
+  | "less_than";
+/** `field`: any variable path — event.amount, order.status, contact.email. */
+export type ConditionSubject = "var" | "tag" | "contact_field" | "field";
 
 /**
  * Routes the run based on a predicate over the contact's tags,
@@ -173,6 +175,33 @@ export interface SetTagNodeConfig {
   next_node_key: string;
 }
 
+/** Send an approved WhatsApp template; params may use {{variables}}. */
+export interface SendTemplateNodeConfig {
+  template_name: string;
+  language?: string;
+  /** One entry per {{1}}, {{2}}… in the template body. */
+  params?: string[];
+  next_node_key: string;
+}
+
+/** Call any URL; the JSON reply is stored under vars[save_as]. */
+export interface HttpRequestNodeConfig {
+  url: string;
+  method?: "GET" | "POST";
+  headers?: Record<string, string>;
+  /** Body text with {{variables}}; JSON of the run's data when empty. */
+  body_template?: string;
+  save_as?: string;
+  next_node_key: string;
+}
+
+/** Change the order that started the run (order.* triggers). */
+export interface UpdateOrderNodeConfig {
+  status?: string;
+  payment_status?: string;
+  next_node_key: string;
+}
+
 // Terminal nodes carry no config — they just stop the run.
 export type EndNodeConfig = Record<string, never>;
 
@@ -193,6 +222,9 @@ export type FlowNodeConfig =
   | { node_type: "collect_input"; config: CollectInputNodeConfig }
   | { node_type: "condition"; config: ConditionNodeConfig }
   | { node_type: "set_tag"; config: SetTagNodeConfig }
+  | { node_type: "send_template"; config: SendTemplateNodeConfig }
+  | { node_type: "http_request"; config: HttpRequestNodeConfig }
+  | { node_type: "update_order"; config: UpdateOrderNodeConfig }
   | { node_type: "handoff"; config: HandoffNodeConfig }
   | { node_type: "end"; config: EndNodeConfig };
 
@@ -214,10 +246,31 @@ export interface KeywordTriggerConfig {
 // the no-empty-object-type lint rule.
 export type FirstInboundTriggerConfig = Record<string, never>;
 
+/** Event triggers (migration 081), same names as automations. */
+export const FLOW_EVENT_TRIGGERS = [
+  "webhook_received",
+  "order_created",
+  "order_status_changed",
+  "payment_status_changed",
+  "booking_created",
+  "booking_status_changed",
+  "ticket_created",
+] as const;
+export type FlowEventTrigger = (typeof FLOW_EVENT_TRIGGERS)[number];
+
+/** webhook_received: one hook (or any); *_status_changed: one status (or any). */
+export interface EventTriggerConfig {
+  inbound_webhook_id?: string | null;
+  to_status?: string | null;
+}
+
+export type FlowTriggerType = "keyword" | "first_inbound_message" | "manual" | FlowEventTrigger;
+
 export type FlowTriggerConfig =
   | { trigger_type: "keyword"; config: KeywordTriggerConfig }
   | { trigger_type: "first_inbound_message"; config: FirstInboundTriggerConfig }
-  | { trigger_type: "manual"; config: Record<string, never> };
+  | { trigger_type: "manual"; config: Record<string, never> }
+  | { trigger_type: FlowEventTrigger; config: EventTriggerConfig };
 
 // ============================================================
 // DB-row shapes (read by the engine via supabaseAdmin)
@@ -234,8 +287,8 @@ export interface FlowRow {
   name: string;
   description: string | null;
   status: "draft" | "active" | "archived";
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
-  trigger_config: KeywordTriggerConfig | FirstInboundTriggerConfig | Record<string, unknown>;
+  trigger_type: FlowTriggerType;
+  trigger_config: KeywordTriggerConfig | FirstInboundTriggerConfig | EventTriggerConfig | Record<string, unknown>;
   entry_node_id: string | null;
   fallback_policy: FlowFallbackPolicy;
   execution_count: number;
@@ -380,6 +433,9 @@ export const AUTO_ADVANCING_NODE_TYPES: ReadonlySet<string> = new Set([
   "send_media",
   "condition",
   "set_tag",
+  "send_template",
+  "http_request",
+  "update_order",
 ]);
 
 export const MAX_NODES_PER_ADVANCE = 25;

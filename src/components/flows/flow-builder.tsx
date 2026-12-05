@@ -17,6 +17,8 @@
  * are list-only and have no canvas analogue.
  */
 
+import { EventTriggerFields, useInboundHooks } from '@/components/automations/event-fields';
+import { FLOW_EVENT_TRIGGERS } from '@/lib/flows/types';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
@@ -260,6 +262,19 @@ function KeywordsInput({
 // ============================================================
 // Trigger panel
 // ============================================================
+function FlowEventFields({
+  trigger,
+  config,
+  onChange,
+}: {
+  trigger: string;
+  config: Record<string, unknown>;
+  onChange: (config: Record<string, unknown>) => void;
+}) {
+  const hooks = useInboundHooks();
+  return <EventTriggerFields trigger={trigger} config={config} onChange={onChange} hooks={hooks} />;
+}
+
 
 function TriggerPanel({
   state,
@@ -272,6 +287,7 @@ function TriggerPanel({
   triggerIssues: ValidationIssue[];
   t: ReturnType<typeof useTranslations>;
 }) {
+  const tTriggers = useTranslations('Automations.builder.triggers');
   return (
     <section className="border-border bg-card rounded-lg border p-4">
       <h2 className="text-foreground mb-3 text-sm font-semibold">{t('triggerTitle')}</h2>
@@ -286,8 +302,7 @@ function TriggerPanel({
               setState((s) => ({
                 ...s,
                 trigger_type: v as BuilderState['trigger_type'],
-                trigger_config:
-                  v === 'keyword' ? { keywords: [] } : v === 'manual' ? {} : {},
+                trigger_config: v === 'keyword' ? { keywords: [] } : {},
               }))
             }
           >
@@ -304,9 +319,22 @@ function TriggerPanel({
               <SelectItem value="manual">
                 {t('triggerManualTitle')}
               </SelectItem>
+              {FLOW_EVENT_TRIGGERS.map((ev) => (
+                <SelectItem key={ev} value={ev}>
+                  {tTriggers(`${ev}.label`)}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
+          {(FLOW_EVENT_TRIGGERS as readonly string[]).includes(state.trigger_type) ? (
+            <p className="text-muted-foreground mt-1 text-[11px]">{tTriggers(`${state.trigger_type}.hint`)}</p>
+          ) : null}
         </div>
+        <FlowEventFields
+          trigger={state.trigger_type}
+          config={state.trigger_config}
+          onChange={(trigger_config) => setState((s) => ({ ...s, trigger_config }))}
+        />
         {state.trigger_type === 'keyword' && (
           <div>
             <label className="text-muted-foreground mb-1 block text-xs">
@@ -458,7 +486,7 @@ function NodeCard({
           )}
         </div>
         {hasError && (
-          <CircleAlert className="h-3.5 w-3.5 shrink-0 text-red-400" />
+          <CircleAlert className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
         )}
         {expanded ? (
           <ChevronUp className="text-muted-foreground h-4 w-4" />
@@ -487,7 +515,7 @@ function NodeCard({
               variant="ghost"
               size="sm"
               onClick={onRemove}
-              className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+              className="text-red-600 dark:text-red-400 hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-300"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {t('removeNode')}
@@ -589,6 +617,9 @@ function AddNodeButton({ onAdd, t }: { onAdd: (type: NodeType) => void; t: Retur
     'collect_input',
     'condition',
     'set_tag',
+    'send_template',
+    'http_request',
+    'update_order',
     'handoff',
     'end',
   ];

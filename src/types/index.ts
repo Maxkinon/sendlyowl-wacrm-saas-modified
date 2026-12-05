@@ -57,9 +57,160 @@ export interface Account {
   name: string;
   /** auth.users.id of the immutable owner. */
   owner_user_id: string;
+  /** Organization this company belongs to. Added in migration 061. */
+  organization_id?: string | null;
   created_at: string;
   updated_at: string;
 }
+
+// ============================================================
+// Organization + multi-company entities (061_organizations_multi_company.sql)
+// ============================================================
+
+export type OrganizationStatus =
+  | "trial"
+  | "active"
+  | "past_due"
+  | "suspended"
+  | "cancelled";
+
+export interface Organization {
+  id: string;
+  name: string;
+  owner_user_id: string;
+  plan_id: string | null;
+  status: OrganizationStatus;
+  trial_ends_at: string | null;
+  /** Maximum number of companies this org can create (from plan). */
+  max_companies: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Lightweight company row for the company switcher and list. */
+export interface CompanySummary {
+  id: string;
+  name: string;
+  organization_id: string;
+  default_currency: string;
+  /** Whether this is the user's currently active company. */
+  is_active: boolean;
+  role: AccountRole;
+}
+
+/** Membership of a user in a company. */
+export interface AccountMembership {
+  id: string;
+  user_id: string;
+  account_id: string;
+  role: AccountRole;
+  joined_at: string;
+}
+
+export interface SuperAdmin {
+  id: string;
+  user_id: string;
+  tfa_enabled: boolean;
+  last_login_at: string | null;
+  created_at: string;
+}
+
+export interface AuditLog {
+  id: string;
+  created_at: string;
+  actor_id: string | null;
+  actor_type: "super_admin" | "system";
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  meta: Record<string, unknown> | null;
+  ip_address: string | null;
+}
+
+// ============================================================
+// Billing entities (063_billing.sql)
+// ============================================================
+
+export interface Plan {
+  id: string;
+  name: string;
+  price_inr: number;
+  price_usd: number;
+  max_companies: number;
+  max_seats: number;
+  max_channels: number;
+  max_contacts: number;
+  max_messages: number;
+  max_ai_replies: number;
+  max_products: number;
+  features: Record<string, unknown>;
+  trial_days: number;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export type SubscriptionStatus =
+  | "trialing"
+  | "active"
+  | "past_due"
+  | "cancelled"
+  | "unpaid";
+
+export type BillingGateway = "razorpay" | "stripe";
+
+export interface Subscription {
+  id: string;
+  organization_id: string;
+  plan_id: string;
+  gateway: BillingGateway;
+  gateway_subscription_id: string | null;
+  gateway_customer_id: string | null;
+  status: SubscriptionStatus;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  trial_end: string | null;
+  cancel_at_period_end: boolean;
+  cancelled_at: string | null;
+  currency: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type InvoiceStatus = "open" | "paid" | "void" | "uncollectible";
+
+export interface Invoice {
+  id: string;
+  organization_id: string;
+  subscription_id: string | null;
+  gateway: BillingGateway;
+  gateway_invoice_id: string | null;
+  gateway_payment_id: string | null;
+  amount: number;
+  currency: string;
+  status: InvoiceStatus;
+  period_start: string | null;
+  period_end: string | null;
+  paid_at: string | null;
+  hosted_invoice_url: string | null;
+  invoice_pdf: string | null;
+  gst_number: string | null;
+  gst_amount: number | null;
+  created_at: string;
+}
+
+export interface UsageCounters {
+  messages_sent: number;
+  ai_replies: number;
+  contacts_total: number;
+  companies_total: number;
+  max_messages: number;
+  max_ai_replies: number;
+  max_contacts: number;
+  max_companies: number;
+  period_start: string;
+  period_end: string;
+}
+
 
 /**
  * Hydrated member row for the Settings → Members tab. Combines
@@ -320,6 +471,32 @@ export interface WhatsAppConfig {
    * inbound attachments expire. Migration 039.
    */
   mirror_inbound_media?: boolean;
+  /**
+   * Optional per-tenant Meta App Secret for webhook signature verification.
+   * When set, it is used instead of (or in addition to) the global
+   * META_APP_SECRET env var. Stored encrypted. Migration 067.
+   */
+  app_secret?: string;
+  /**
+   * When true, this connection uses Coexistence mode (Business App + Cloud API
+   * on the same number). Migration 066.
+   */
+  is_coexistence?: boolean;
+  /**
+   * Last time the Business App was used on this number (tracked via
+   * smb_app_state_sync webhooks in coexistence mode). Migration 066.
+   */
+  business_app_last_active_at?: string;
+  /**
+   * Whether to sync Business App contacts and history via SMB APIs.
+   * Migration 066.
+   */
+  business_app_sync_enabled?: boolean;
+  /**
+   * Last successful sync from Business App via /smb_app_data API.
+   * Migration 066.
+   */
+  business_app_sync_last_at?: string;
 }
 
 // Raw Meta status enum. We persist this verbatim from Meta (sync + webhook)
@@ -488,7 +665,15 @@ export type AutomationTriggerType =
   | 'time_based'
   /** Customer tapped a reply button / list row whose id matches; lets
    *  multi-step menus be chained across automations. */
-  | 'interactive_reply';
+  | 'interactive_reply'
+  /** An incoming webhook received data (migration 081). */
+  | 'webhook_received'
+  | 'order_created'
+  | 'order_status_changed'
+  | 'payment_status_changed'
+  | 'booking_created'
+  | 'booking_status_changed'
+  | 'ticket_created';
 
 export type AutomationStepType =
   | 'send_message'
@@ -536,8 +721,18 @@ export interface InteractiveReplyTriggerConfig {
   reply_ids: string[];
 }
 
+/** webhook_received: one hook, or any hook when unset. */
+export interface WebhookTriggerConfig {
+  inbound_webhook_id?: string | null;
+}
+/** *_status_changed: fire only for this new status, or any when unset. */
+export interface StatusTriggerConfig {
+  to_status?: string | null;
+}
 export type AutomationTriggerConfig =
   | Record<string, never>
+  | WebhookTriggerConfig
+  | StatusTriggerConfig
   | KeywordMatchTriggerConfig
   | TagTriggerConfig
   | TimeBasedTriggerConfig
@@ -608,7 +803,10 @@ export type ConditionSubject =
   | 'contact_field'
   | 'tag_presence'
   | 'message_content'
-  | 'time_of_day';
+  | 'time_of_day'
+  /** Any variable (event.amount, order.status, contact.email…) — see
+   *  `@/lib/automations/variables`. `operand` is the path. */
+  | 'field';
 
 export interface ConditionStepConfig {
   subject: ConditionSubject;
@@ -617,6 +815,8 @@ export interface ConditionStepConfig {
   /** For contact_field equals / message_content contains — comparison value */
   value?: string;
   timezone?: string;
+  /** For subject 'field'. Defaults to 'equals'. */
+  operator?: 'equals' | 'not_equals' | 'contains' | 'greater_than' | 'less_than' | 'is_set' | 'is_empty';
 }
 
 export interface SendWebhookStepConfig {

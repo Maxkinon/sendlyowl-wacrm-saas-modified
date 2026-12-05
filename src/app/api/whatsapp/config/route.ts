@@ -263,7 +263,7 @@ export async function POST(request: Request) {
     if (!limit.success) return rateLimitResponse(limit)
 
     const body = await request.json()
-    const { phone_number_id, waba_id, access_token, verify_token, pin } = body
+    const { phone_number_id, waba_id, access_token, verify_token, pin, is_coexistence, app_secret } = body
 
     if (!access_token || !phone_number_id) {
       return NextResponse.json(
@@ -386,23 +386,30 @@ export async function POST(request: Request) {
     // Look up any pre-existing row for this account. Two reasons: we need
     // to know whether this number is already registered with Meta (so we
     // can skip /register when the user didn't provide a PIN this time
-    // around), and we need the stored verify_token — the settings form
-    // never shows it, so a save that leaves the field blank must keep it
-    // rather than null it out.
+    // around), and we need the stored verify_token and app_secret — the
+    // settings form never shows them, so a save that leaves the fields
+    // blank must keep them rather than null them out.
     const { data: existing } = await supabase
       .from('whatsapp_config')
-      .select('id, registered_at, phone_number_id, verify_token')
+      .select('id, registered_at, phone_number_id, verify_token, app_secret')
       .eq('account_id', accountId)
       .maybeSingle()
 
     // Encrypt sensitive tokens before storing
     let encryptedAccessToken: string
     let encryptedVerifyToken: string | null
+    let encryptedAppSecret: string | null
     try {
       encryptedAccessToken = encrypt(access_token)
       encryptedVerifyToken = resolveVerifyTokenForSave(
         verify_token,
         existing?.verify_token ?? null
+      )
+      // Per-tenant app_secret: same logic as verify_token — only
+      // encrypt & save when the user actually provided a new value.
+      encryptedAppSecret = resolveVerifyTokenForSave(
+        app_secret,
+        existing?.app_secret ?? null
       )
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown encryption error'
@@ -501,6 +508,8 @@ export async function POST(request: Request) {
       waba_id: waba_id || null,
       access_token: encryptedAccessToken,
       verify_token: encryptedVerifyToken,
+      app_secret: encryptedAppSecret,
+      is_coexistence: is_coexistence === true,
       status: registrationError ? 'disconnected' : 'connected',
       connected_at: registrationError ? null : new Date().toISOString(),
       registered_at: registrationError ? null : registeredAt,

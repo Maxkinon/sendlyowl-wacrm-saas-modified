@@ -33,7 +33,7 @@ export const DELIVERY_TIMEOUT_MS = 5000;
 /** Auto-disable an endpoint after this many consecutive failures. */
 export const MAX_CONSECUTIVE_FAILURES = 15;
 
-interface EndpointRow {
+export interface EndpointRow {
   id: string;
   url: string;
   secret: string;
@@ -63,18 +63,12 @@ export async function dispatchWebhookEvent(
     // HMAC over the raw request body. `id` is a per-delivery uuid the
     // receiver can dedupe on (deliveries are at-least-once and may
     // repeat / arrive out of order).
-    const payload = JSON.stringify({
-      id: randomUUID(),
-      event,
-      occurred_at: new Date().toISOString(),
-      account_id: accountId,
-      data,
-    });
+    const payload = buildPayload(accountId, event, data);
     const tsSeconds = Math.floor(Date.now() / 1000);
 
     await Promise.allSettled(
       (rows as EndpointRow[]).map((row) =>
-        deliverOne(db, row, event, payload, tsSeconds)
+        deliverOne(db, accountId, row, event, payload, tsSeconds)
       )
     );
   } catch (err) {
@@ -83,20 +77,103 @@ export async function dispatchWebhookEvent(
   }
 }
 
+export interface DeliveryResult {
+  success: boolean;
+  statusCode: number | null;
+  error: string | null;
+  durationMs: number;
+}
+
+const LOG_BODY_LIMIT = 2000;
+
+/**
+ * Write one row to `webhook_deliveries`. Best-effort: the log must
+ * never break delivery (and test doubles may not implement insert).
+ */
+async function logDelivery(
+  db: SupabaseClient,
+  accountId: string,
+  endpointId: string,
+  event: string,
+  payload: string,
+  result: DeliveryResult,
+  responseBody: string | null
+): Promise<void> {
+  try {
+    const { error } = await db.from('webhook_deliveries').insert({
+      account_id: accountId,
+      direction: 'outbound',
+      endpoint_id: endpointId,
+      event,
+      success: result.success,
+      status_code: result.statusCode,
+      error: result.error,
+      duration_ms: result.durationMs,
+      request_body: JSON.parse(payload),
+      response_body: responseBody ? responseBody.slice(0, LOG_BODY_LIMIT) : null,
+    });
+    if (error) return;
+    // Prune old rows now and then rather than on every write.
+    if (Math.random() < 0.02) {
+      await db.rpc('prune_webhook_deliveries', { p_account: accountId, p_keep_days: 30 });
+    }
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * POST an already-built payload to one endpoint and log the attempt.
+ * Used by dispatch, the dashboard "Send test" button and "Resend".
+ */
+export async function deliverToEndpoint(
+  db: SupabaseClient,
+  accountId: string,
+  row: EndpointRow,
+  event: string,
+  payload: string
+): Promise<DeliveryResult> {
+  return deliverOne(db, accountId, row, event, payload, Math.floor(Date.now() / 1000));
+}
+
+/** Build the signed JSON body for one event. */
+export function buildPayload(accountId: string, event: string, data: unknown): string {
+  return JSON.stringify({
+    id: randomUUID(),
+    event,
+    occurred_at: new Date().toISOString(),
+    account_id: accountId,
+    data,
+  });
+}
+
 async function deliverOne(
   db: SupabaseClient,
+  accountId: string,
   row: EndpointRow,
-  event: WebhookEvent,
+  event: string,
   payload: string,
   tsSeconds: number
-): Promise<void> {
+): Promise<DeliveryResult> {
+  const started = Date.now();
+  const finish = async (
+    success: boolean,
+    statusCode: number | null,
+    error: string | null,
+    responseBody: string | null = null
+  ): Promise<DeliveryResult> => {
+    const result = { success, statusCode, error, durationMs: Date.now() - started };
+    await logDelivery(db, accountId, row.id, event, payload, result, responseBody);
+    return result;
+  };
+
   // SSRF guard: refuse to POST to a host that resolves to a private /
   // loopback / link-local address. Counts as a failure so a
   // misconfigured internal URL surfaces and eventually auto-disables.
   if (!(await isDeliverableUrl(row.url))) {
     console.warn('[webhooks] refusing non-public delivery target for', row.id);
     await recordFailure(db, row);
-    return;
+    return finish(false, null, 'URL resolves to a private or unreachable address');
   }
 
   let secret: string;
@@ -107,17 +184,25 @@ async function deliverOne(
     // signature — count it as a failure so it eventually auto-disables.
     console.error('[webhooks] secret decrypt failed for', row.id, err);
     await recordFailure(db, row);
-    return;
+    return finish(false, null, 'Signing secret could not be decrypted');
   }
 
+  let statusCode: number | null = null;
+  let responseBody: string | null = null;
   try {
+    const signature = buildSignatureHeader(payload, secret, tsSeconds);
     const res = await fetch(row.url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'User-Agent': 'Sendly-Webhooks/1.0',
         'X-Wacrm-Event': event,
         'X-Wacrm-Webhook-Id': row.id,
-        'X-Wacrm-Signature': buildSignatureHeader(payload, secret, tsSeconds),
+        'X-Wacrm-Signature': signature,
+        // Same values under the product name.
+        'X-Sendly-Event': event,
+        'X-Sendly-Webhook-Id': row.id,
+        'X-Sendly-Signature': signature,
       },
       body: payload,
       // Do NOT follow redirects — a public URL could 3xx-bounce to an
@@ -126,6 +211,13 @@ async function deliverOne(
       redirect: 'manual',
       signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
     });
+    statusCode = typeof res.status === 'number' ? res.status : null;
+    try {
+      responseBody = typeof res.text === 'function' ? await res.text() : null;
+    } catch {
+      responseBody = null;
+    }
+
     if (!res.ok) throw new Error(`endpoint responded ${res.status}`);
 
     // Success: clear the failure streak.
@@ -133,12 +225,12 @@ async function deliverOne(
       .from('webhook_endpoints')
       .update({ failure_count: 0, last_delivery_at: new Date().toISOString() })
       .eq('id', row.id);
+    return finish(true, statusCode, null, responseBody);
   } catch (err) {
-    console.warn(
-      `[webhooks] delivery to ${row.id} failed:`,
-      err instanceof Error ? err.message : err
-    );
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[webhooks] delivery to ${row.id} failed:`, message);
     await recordFailure(db, row);
+    return finish(false, statusCode, message, responseBody);
   }
 }
 

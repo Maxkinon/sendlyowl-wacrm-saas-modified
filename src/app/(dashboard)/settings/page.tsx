@@ -1,5 +1,6 @@
 'use client';
 
+import { PageEyebrow } from "@/components/layout/page-eyebrow";
 import { Suspense, useMemo, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -19,6 +20,8 @@ import { DealsSettings } from '@/components/settings/deals-settings';
 import { InboxSettings } from '@/components/settings/inbox-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
+import { BillingPanel } from '@/components/settings/billing-panel';
+import { ChannelsPanel } from '@/components/settings/channels-panel';
 import {
   resolveSection,
   type SettingsSection,
@@ -76,6 +79,7 @@ function SettingsPageInner() {
     security: <SecurityPanel />,
     appearance: <AppearancePanel />,
     whatsapp: <WhatsAppConfig />,
+    channels: <ChannelsPanel />,
     templates: <TemplateManager />,
     'quick-replies': <QuickRepliesManager />,
     fields: <FieldsAndTagsPanel />,
@@ -83,12 +87,14 @@ function SettingsPageInner() {
     deals: <DealsSettings />,
     members: <MembersTab />,
     api: <ApiKeysSettings />,
+    billing: <BillingPanel />,
   };
 
   return (
     <div>
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <PageEyebrow group="groupSetup" />
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
           {t('pageTitle')}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">

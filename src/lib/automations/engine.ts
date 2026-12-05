@@ -17,6 +17,8 @@ import type {
   WaitStepConfig,
   CreateDealStepConfig,
   AssignConversationStepConfig,
+  StatusTriggerConfig,
+  WebhookTriggerConfig,
 } from '@/types'
 import { supabaseAdmin } from './admin-client'
 import { addContactTagIfAbsent } from '@/lib/contacts/tag-write'
@@ -26,6 +28,14 @@ import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
 import { getT } from '@/lib/i18n/translate'
 import { isWithinTimeWindow } from './time-of-day'
+import { ensureConversation } from '@/lib/conversations/ensure'
+import {
+  compareField,
+  interpolateVariables,
+  resolveVariable,
+  type FieldOperator,
+  type VariableScope,
+} from './variables'
 
 /** Step errors land in automation_logs and are shown on the logs page. */
 const tErr = getT('LibErrors.engine')
@@ -47,7 +57,34 @@ export interface AutomationContext {
   agent_id?: string
   /** Button / list-row id the customer tapped, for interactive_reply. */
   interactive_reply_id?: string
+  /** Incoming webhook that fired webhook_received. */
+  inbound_webhook_id?: string
+  /** Incoming webhook body, read as {{event.*}}. */
+  event?: unknown
+  /** Record variables ({{order.*}}, {{booking.*}}, {{ticket.*}}),
+   *  already flattened by `orderScope` / `bookingScope`. */
+  order?: Record<string, unknown> | null
+  booking?: Record<string, unknown> | null
+  ticket?: Record<string, unknown> | null
+  /** New status for *_status_changed triggers. */
+  to_status?: string
+  /** Loaded once per run for {{contact.*}}. */
+  contact?: Record<string, unknown> | null
+  /** Event-started runs (webhook, order…) may open a conversation with
+   *  a contact who never messaged, so the first template can be sent. */
+  allow_new_conversation?: boolean
 }
+
+/** Triggers raised by business events rather than WhatsApp messages. */
+export const EVENT_TRIGGERS: AutomationTriggerType[] = [
+  'webhook_received',
+  'order_created',
+  'order_status_changed',
+  'payment_status_changed',
+  'booking_created',
+  'booking_status_changed',
+  'ticket_created',
+]
 
 export interface DispatchInput {
   /** Account-level tenancy key. Drives the lookup of which active
@@ -493,6 +530,7 @@ interface ExecuteArgs {
 type ScopeOutcome = 'completed' | 'suspended' | 'failed'
 
 async function executeStepsFrom(args: ExecuteArgs): Promise<ScopeOutcome> {
+  await ensureContactInContext(args)
   const db = supabaseAdmin()
 
   const baseQuery = db
@@ -793,7 +831,7 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
               if (bNum) return 1
               return a.localeCompare(b)
             })
-            .map((k) => String(cfg.variables![k]))
+            .map((k) => interpolate(String(cfg.variables![k] ?? ''), args))
         : []
       const { whatsapp_message_id } = await engineSendTemplate({
         accountId: args.automation.account_id,
@@ -1038,11 +1076,28 @@ async function resolveConversationId(args: ExecuteArgs): Promise<string> {
     .maybeSingle()
   if (error) throw new Error(getT('LibErrors.send')('conversationLookupFailed', { message: error.message }))
   if (!data?.id) {
+    if (args.context.allow_new_conversation) return openConversation(args, args.contactId)
     throw new Error(
       tErr(args.triggerEvent === 'tag_added' ? 'tagAddedNoConversation' : 'noConversation'),
     )
   }
   return data.id as string
+}
+
+/**
+ * Open a conversation for a contact who has never messaged, so an
+ * event-started run (webhook, order…) can send its first template.
+ * One conversation per contact (unique index), so a race re-reads.
+ */
+async function openConversation(args: ExecuteArgs, contactId: string): Promise<string> {
+  const id = await ensureConversation(
+    supabaseAdmin(),
+    args.automation.account_id,
+    args.automation.user_id,
+    contactId,
+  )
+  args.context.conversation_id = id
+  return id
 }
 
 /** Letter, digit or underscore in any script — the "inside a word" test. */
@@ -1119,7 +1174,18 @@ export function triggerMatches(automation: Automation, ctx: AutomationContext | 
     const tagId = ctx?.tag_id
     return Boolean(tagId && cfg?.tag_id && cfg.tag_id === tagId)
   }
-
+  if (automation.trigger_type === 'webhook_received') {
+    const cfg = automation.trigger_config as WebhookTriggerConfig
+    return !cfg?.inbound_webhook_id || cfg.inbound_webhook_id === ctx?.inbound_webhook_id
+  }
+  if (
+    automation.trigger_type === 'order_status_changed' ||
+    automation.trigger_type === 'payment_status_changed' ||
+    automation.trigger_type === 'booking_status_changed'
+  ) {
+    const cfg = automation.trigger_config as StatusTriggerConfig
+    return !cfg?.to_status || cfg.to_status === ctx?.to_status
+  }
   return true
 }
 
@@ -1159,6 +1225,12 @@ async function evaluateCondition(cfg: ConditionStepConfig, args: ExecuteArgs): P
     }
     case 'time_of_day':
       return isWithinTimeWindow(cfg.operand, new Date(), cfg.timezone)
+    case 'field': {
+      if (!cfg.operand) return false
+      await ensureContactInContext(args)
+      const path = cfg.operand.replace(/^\{\{\s*/, '').replace(/\s*\}\}$/, '')
+      return compareField(resolveVariable(scopeOf(args), path), (cfg.operator ?? 'equals') as FieldOperator, cfg.value ?? '')
+    }
     default:
       return false
   }
@@ -1169,13 +1241,36 @@ function waitMs(cfg: WaitStepConfig): number {
   return Math.max(1_000, cfg.amount * unitMs)
 }
 
+function scopeOf(args: ExecuteArgs): VariableScope {
+  const c = args.context
+  return {
+    contact: c.contact ?? null,
+    event: c.event,
+    order: c.order ?? null,
+    booking: c.booking ?? null,
+    ticket: c.ticket ?? null,
+    message: { text: String(c.message_text ?? '') },
+    vars: (c.vars ?? {}) as Record<string, unknown>,
+  }
+}
+
 function interpolate(s: string, args: ExecuteArgs): string {
-  return s.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key) => {
-    const [ns, prop] = String(key).split('.')
-    if (ns === 'message' && prop === 'text') return String(args.context.message_text ?? '')
-    if (ns === 'vars' && prop) return String(args.context.vars?.[prop] ?? '')
-    return ''
-  })
+  return interpolateVariables(s, scopeOf(args))
+}
+
+/** Load the contact once per run so {{contact.*}} resolves. */
+async function ensureContactInContext(args: ExecuteArgs): Promise<void> {
+  if (!args.contactId || args.context.contact) return
+  const { data } = await supabaseAdmin()
+    .from('contacts')
+    .select('id, name, phone, email, company')
+    .eq('id', args.contactId)
+    .eq('account_id', args.automation.account_id)
+    .maybeSingle()
+  if (data) {
+    const phone = data.phone ? `+${String(data.phone).replace(/^\+/, '')}` : ''
+    args.context.contact = { ...data, phone }
+  }
 }
 
 async function appendResults(

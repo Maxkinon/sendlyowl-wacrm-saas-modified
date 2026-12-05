@@ -41,7 +41,7 @@ export interface ValidationIssue {
 
 interface FlowInput {
   name: string;
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
+  trigger_type: import("@/lib/flows/types").FlowTriggerType;
   trigger_config: Record<string, unknown>;
   entry_node_id: string | null;
 }
@@ -706,14 +706,14 @@ function validateNode(
 
     case "condition": {
       const cfg = node.config as {
-        subject?: "var" | "tag" | "contact_field";
+        subject?: "var" | "tag" | "contact_field" | "field";
         subject_key?: string;
-        operator?: "equals" | "contains" | "present" | "absent";
+        operator?: "equals" | "contains" | "present" | "absent" | "greater_than" | "less_than";
         value?: string;
         true_next?: string;
         false_next?: string;
       };
-      if (!cfg.subject || !["var", "tag", "contact_field"].includes(cfg.subject)) {
+      if (!cfg.subject || !["var", "tag", "contact_field", "field"].includes(cfg.subject)) {
         issues.push({
           severity: "error",
           scope: "node",
@@ -733,7 +733,7 @@ function validateNode(
       }
       if (
         !cfg.operator ||
-        !["equals", "contains", "present", "absent"].includes(cfg.operator)
+        !["equals", "contains", "present", "absent", "greater_than", "less_than"].includes(cfg.operator)
       ) {
         issues.push({
           severity: "error",
@@ -779,6 +779,41 @@ function validateNode(
       break;
     }
 
+    case "send_template":
+    case "http_request":
+    case "update_order": {
+      const cfg = node.config as {
+        template_name?: string;
+        url?: string;
+        status?: string;
+        payment_status?: string;
+        next_node_key?: string;
+      };
+      const need = (field: string, message: string) =>
+        issues.push({ severity: "error", scope: "node", node_key: node.node_key, field, message });
+      if (node.node_type === "send_template" && !cfg.template_name?.trim()) {
+        need("template_name", t("sendTemplateNeedsTemplate"));
+      }
+      if (node.node_type === "http_request") {
+        let ok = false;
+        try {
+          const u = new URL(String(cfg.url ?? "").replace(/\{\{[^}]*\}\}/g, "x"));
+          ok = u.protocol === "https:" || u.protocol === "http:";
+        } catch {
+          ok = false;
+        }
+        if (!ok) need("url", t("httpRequestNeedsUrl"));
+      }
+      if (node.node_type === "update_order" && !cfg.status && !cfg.payment_status) {
+        need("status", t("updateOrderNeedsChange"));
+      }
+      if (!cfg.next_node_key) {
+        need("next_node_key", t("nodeNeedsNext"));
+      } else if (!knownKeys.has(cfg.next_node_key)) {
+        need("next_node_key", t("nodeMissingNext", { key: cfg.next_node_key }));
+      }
+      break;
+    }
     case "set_tag": {
       const cfg = node.config as {
         mode?: "add" | "remove";
@@ -873,7 +908,10 @@ function outgoingEdges(node: NodeInput): string[] {
     case "send_message":
     case "send_media":
     case "collect_input":
-    case "set_tag": {
+    case "set_tag":
+    case "send_template":
+    case "http_request":
+    case "update_order": {
       const cfg = node.config as { next_node_key?: string };
       return cfg.next_node_key ? [cfg.next_node_key] : [];
     }

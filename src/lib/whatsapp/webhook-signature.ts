@@ -12,11 +12,9 @@ import crypto from 'node:crypto'
  *   https://developers.facebook.com/docs/graph-api/webhooks/getting-started#verify-payloads
  *
  * Contract:
- *   `META_APP_SECRET` is **required**. If it's missing we fail closed —
- *   every request is rejected until the operator configures the
- *   secret. A previous version fell open with a warning log, which is
- *   unsafe for a public template: anyone who forgets the env var would
- *   be running a fully spoofable webhook.
+ *   `META_APP_SECRET` is **required** at the global level unless every
+ *   tenant has their own per-tenant app_secret stored in whatsapp_config.
+ *   If neither is configured, we fail closed — every request is rejected.
  *
  *   It may hold **several** secrets separated by commas (issue #500).
  *   Each Meta App signs with its own secret, so one deployment that
@@ -24,6 +22,11 @@ import crypto from 'node:crypto'
  *   to accept any of them. A request is valid when its signature
  *   matches ANY configured secret; each candidate is compared in
  *   constant time. See docs/multi-waba.md.
+ *
+ *   Per-tenant secrets (migration 067): when a tenant has their own
+ *   Meta App Secret stored in whatsapp_config.app_secret, it is
+ *   combined with the global secrets list so that signature verification
+ *   works for single-app and multi-app deployments alike.
  */
 
 /**
@@ -51,16 +54,33 @@ function signatureMatches(rawBody: string, signatureHeader: string, secret: stri
   return crypto.timingSafeEqual(a, b)
 }
 
+/**
+ * Verify signature against a combined list of secrets.
+ *
+ * @param rawBody        Raw request body bytes (must be pre-read before parsing).
+ * @param signatureHeader  Value of the `x-hub-signature-256` header.
+ * @param tenantSecret   Optional per-tenant app_secret (decrypted from whatsapp_config).
+ *                       When provided, it is prepended to the global secrets list so
+ *                       tenant-specific Meta Apps work without requiring their secret in
+ *                       the global META_APP_SECRET env var.
+ */
 export function verifyMetaWebhookSignature(
   rawBody: string,
   signatureHeader: string | null,
+  tenantSecret?: string | null,
 ): boolean {
-  const secrets = parseAppSecrets(process.env.META_APP_SECRET)
+  const globalSecrets = parseAppSecrets(process.env.META_APP_SECRET)
+  // Per-tenant secret is checked first; global env secrets are the fallback.
+  const secrets: string[] = [
+    ...(tenantSecret ? [tenantSecret] : []),
+    ...globalSecrets,
+  ]
+
   if (secrets.length === 0) {
     console.error(
-      '[webhook] META_APP_SECRET is not set — rejecting request. ' +
-        'Configure the env var (Meta → App Settings → Basic → App Secret) ' +
-        'to enable signature verification.',
+      '[webhook] No app secrets configured — rejecting request. ' +
+        'Set META_APP_SECRET (global) or configure the App Secret in ' +
+        'WhatsApp settings (per-tenant) to enable signature verification.',
     )
     return false
   }

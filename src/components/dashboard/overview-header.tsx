@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { Briefcase, ChevronDown, Plus, Radio, UserPlus, Zap } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -52,6 +52,7 @@ export function OverviewHeader({
 }) {
   const t = useTranslations('Dashboard.overview.header')
   const router = useRouter()
+  const format = useFormatter()
   const formatDuration = useFormatDuration()
   const firstName = name?.trim().split(/\s+/)[0] || null
 
@@ -72,7 +73,10 @@ export function OverviewHeader({
       <div className="min-w-0">
         {data ? (
           <>
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            <p className="eyebrow text-muted-foreground">
+              {format.dateTime(new Date(now), { weekday: 'short', day: 'numeric', month: 'short' })}
+            </p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
               {firstName
                 ? t(`greeting.${partOfDay(new Date(now))}`, { name: firstName })
                 : t(`greetingNoName.${partOfDay(new Date(now))}`)}
@@ -81,7 +85,8 @@ export function OverviewHeader({
           </>
         ) : (
           <>
-            <Skeleton className="h-6 w-56" />
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="mt-2 h-7 w-56" />
             <Skeleton className="mt-2 h-4 w-80" />
           </>
         )}

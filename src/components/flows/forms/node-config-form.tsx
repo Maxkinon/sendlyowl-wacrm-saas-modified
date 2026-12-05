@@ -49,6 +49,7 @@ import { cn } from "@/lib/utils";
 import { uploadAccountMedia, MEDIA_MAX_BYTES } from "@/lib/storage/upload-media";
 import { slugify, type BuilderNode } from "../shared";
 import { NextNodeRow, NodeKeySelect, TextRow } from "./fields";
+import { TemplateParams, VariableField } from "@/components/automations/event-fields";
 
 interface NodeConfigFormProps {
   node: BuilderNode;
@@ -196,6 +197,114 @@ export function NodeConfigForm({
         />
       );
 
+    case "send_template": {
+      const c = cfg as { template_name?: string; language?: string; params?: string[]; next_node_key?: string };
+      return (
+        <>
+          <div>
+            <label className="mb-1 block text-xs text-muted-foreground">{t("templateLabel")}</label>
+            <TemplateParams
+              templateName={c.template_name ?? ""}
+              language={c.language ?? ""}
+              params={c.params ?? []}
+              onChange={(patch) => onUpdateConfig(patch)}
+            />
+            <p className="mt-1 text-[11px] text-muted-foreground">{t("templateHelp", { slot: "{{n}}", exContact: "{{contact.name}}", exOrder: "{{order.number}}" })}</p>
+          </div>
+          <NextNodeRow
+            value={c.next_node_key ?? ""}
+            allNodes={allNodes}
+            currentKey={node.node_key}
+            onChange={(v) => onUpdateConfig({ next_node_key: v })}
+            label={t("advancesTo")}
+          />
+        </>
+      );
+    }
+    case "http_request": {
+      const c = cfg as { url?: string; method?: string; body_template?: string; save_as?: string; next_node_key?: string };
+      return (
+        <>
+          <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2">
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground">{t("httpMethod")}</label>
+              <Select value={c.method ?? "POST"} onValueChange={(v) => v && onUpdateConfig({ method: v })}>
+                <SelectTrigger className="bg-muted">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="POST">POST</SelectItem>
+                  <SelectItem value="GET">GET</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground">{t("httpUrl")}</label>
+              <VariableField
+                value={c.url ?? ""}
+                onChange={(v) => onUpdateConfig({ url: v })}
+                placeholder="https://hook.make.com/…"
+              />
+            </div>
+          </div>
+          {(c.method ?? "POST") === "POST" ? (
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground">{t("httpBody")}</label>
+              <VariableField
+                multiline
+                rows={4}
+                value={c.body_template ?? ""}
+                onChange={(v) => onUpdateConfig({ body_template: v })}
+                placeholder='{"phone": "{{contact.phone}}", "amount": "{{event.amount}}"}'
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">{t("httpBodyHelp")}</p>
+            </div>
+          ) : null}
+          <div>
+            <label className="mb-1 block text-xs text-muted-foreground">{t("httpSaveAs")}</label>
+            <Input
+              value={c.save_as ?? ""}
+              onChange={(e) => onUpdateConfig({ save_as: e.target.value.replace(/[^\w]/g, "") })}
+              placeholder="response"
+              className="bg-muted font-mono text-xs"
+            />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {t("httpSaveAsHelp", {
+                varRef: `{{vars.${c.save_as || "response"}}}`,
+                statusRef: `{{vars.${c.save_as || "response"}_status}}`,
+              })}
+            </p>
+          </div>
+          <NextNodeRow
+            value={c.next_node_key ?? ""}
+            allNodes={allNodes}
+            currentKey={node.node_key}
+            onChange={(v) => onUpdateConfig({ next_node_key: v })}
+            label={t("advancesTo")}
+          />
+        </>
+      );
+    }
+    case "update_order": {
+      const c = cfg as { status?: string; payment_status?: string; next_node_key?: string };
+      return (
+        <UpdateOrderForm
+          status={c.status ?? ""}
+          payment={c.payment_status ?? ""}
+          onUpdateConfig={onUpdateConfig}
+          next={
+            <NextNodeRow
+              value={c.next_node_key ?? ""}
+              allNodes={allNodes}
+              currentKey={node.node_key}
+              onChange={(v) => onUpdateConfig({ next_node_key: v })}
+              label={t("advancesTo")}
+            />
+          }
+          t={t}
+        />
+      );
+    }
     case "handoff":
       return (
         <TextRow
@@ -323,7 +432,7 @@ function SendButtonsForm({
                 variant="ghost"
                 size="sm"
                 onClick={() => removeButton(i)}
-                className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                className="text-red-600 dark:text-red-400 hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-300"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
@@ -498,7 +607,7 @@ function SendListForm({
                   variant="ghost"
                   size="sm"
                   onClick={() => removeSection(sIdx)}
-                  className="shrink-0 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                  className="shrink-0 text-red-600 dark:text-red-400 hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-300"
                   aria-label={t("removeSection")}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -552,7 +661,7 @@ function SendListForm({
                   variant="ghost"
                   size="sm"
                   onClick={() => removeRow(sIdx, rIdx)}
-                  className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                  className="text-red-600 dark:text-red-400 hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-300"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
@@ -590,9 +699,9 @@ function SendListForm({
 // ============================================================
 
 interface ConditionCfg {
-  subject?: "var" | "tag" | "contact_field";
+  subject?: "var" | "tag" | "contact_field" | "field";
   subject_key?: string;
-  operator?: "equals" | "contains" | "present" | "absent";
+  operator?: "equals" | "contains" | "present" | "absent" | "greater_than" | "less_than";
   value?: string;
   true_next?: string;
   false_next?: string;
@@ -623,7 +732,8 @@ function ConditionForm({
 
   const subject = cfg.subject ?? "var";
   const operator = cfg.operator ?? "equals";
-  const showValue = operator === "equals" || operator === "contains";
+  const showValue =
+    operator === "equals" || operator === "contains" || operator === "greater_than" || operator === "less_than";
 
   return (
     <>
@@ -643,6 +753,7 @@ function ConditionForm({
               <SelectItem value="var">{t("capturedVariable")}</SelectItem>
               <SelectItem value="tag">{t("contactHasTag")}</SelectItem>
               <SelectItem value="contact_field">{t("contactField")}</SelectItem>
+              <SelectItem value="field">{t("anyField")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -685,6 +796,12 @@ function ConditionForm({
                 <SelectItem value="company">{tContact("company")}</SelectItem>
               </SelectContent>
             </Select>
+          ) : subject === "field" ? (
+            <VariableField
+              value={cfg.subject_key ?? ""}
+              onChange={(v) => onUpdateConfig({ subject_key: v.replace(/^\{\{\s*|\s*\}\}$/g, "") })}
+              placeholder="event.amount"
+            />
           ) : (
             <Input
               value={cfg.subject_key ?? ""}
@@ -720,6 +837,8 @@ function ConditionForm({
               <SelectItem value="absent">{t("isAbsent")}</SelectItem>
               <SelectItem value="equals">{t("equals")}</SelectItem>
               <SelectItem value="contains">{t("contains")}</SelectItem>
+              <SelectItem value="greater_than">{t("greaterThan")}</SelectItem>
+              <SelectItem value="less_than">{t("lessThan")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -751,6 +870,66 @@ function ConditionForm({
           label={t("ifFalseAdvance")}
         />
       </div>
+    </>
+  );
+}
+
+// ============================================================
+// update_order
+// ============================================================
+function UpdateOrderForm({
+  status,
+  payment,
+  onUpdateConfig,
+  next,
+  t,
+}: {
+  status: string;
+  payment: string;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+  next: React.ReactNode;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const tc = useTranslations("Commerce");
+  const keep = "__keep";
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-xs text-muted-foreground">{t("orderStatusLabel")}</label>
+          <Select value={status || keep} onValueChange={(v) => v && onUpdateConfig({ status: v === keep ? "" : v })}>
+            <SelectTrigger className="bg-muted">
+              <SelectValue>{(v: string) => (v === keep ? t("keepAsIs") : tc(`orderStatus.${v}`))}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={keep}>{t("keepAsIs")}</SelectItem>
+              {["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "refunded"].map((s) => (
+                <SelectItem key={s} value={s}>
+                  {tc(`orderStatus.${s}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <label className="mb-1 block text-xs text-muted-foreground">{t("paymentStatusLabel")}</label>
+          <Select value={payment || keep} onValueChange={(v) => v && onUpdateConfig({ payment_status: v === keep ? "" : v })}>
+            <SelectTrigger className="bg-muted">
+              <SelectValue>{(v: string) => (v === keep ? t("keepAsIs") : tc(`paymentStatus.${v}`))}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={keep}>{t("keepAsIs")}</SelectItem>
+              {["unpaid", "partially_paid", "paid", "refunded"].map((s) => (
+                <SelectItem key={s} value={s}>
+                  {tc(`paymentStatus.${s}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <p className="text-[11px] text-muted-foreground">{t("updateOrderHelp")}</p>
+      {next}
     </>
   );
 }

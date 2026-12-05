@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tenant dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#7fd0d0;--bg2:#d3efe7;--bg3:#e8f4dc;--frame:#fff;--line:#e4eced;--ink:#10252b;--mut:#5f7379;--panel:#fff;--soft:#eef6f7;--rail:#033d43;--rail2:#0a5058;--rinK:#8db4b8;--cy:#1cbccb;--dt:#0a5c66;--or:#ff9a1a;--bl:#2450e0;--gr:#1db58a;--bad:#e5533d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#06242a;--bg2:#0a3138;--bg3:#0c2a2a;--frame:#0e1d22;--line:#1f353b;--ink:#e6f1f3;--mut:#8aa3a9;--panel:#12262c;--soft:#173038;--rail:#02262b;--rail2:#073339;--dt:#2bc6d6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg1:#06242a;--bg2:#0a3138;--bg3:#0c2a2a;--frame:#0e1d22;--line:#1f353b;--ink:#e6f1f3;--mut:#8aa3a9;--panel:#12262c;--soft:#173038;--rail:#02262b;--rail2:#073339;--dt:#2bc6d6;color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;margin:0;padding:0;background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg3)) fixed;color:var(--ink);font:14px/1.45 "Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app{display:grid;grid-template-columns:auto 1fr;height:100%;background:var(--frame);overflow:hidden}
+aside{width:244px;background:var(--rail);color:var(--rinK);display:flex;flex-direction:column;transition:width .2s;overflow:hidden}
+.brand{height:70px;flex:none;background:var(--rail2);display:flex;align-items:center;gap:12px;padding:0 24px;color:#fff;font-weight:800;font-size:16px;white-space:nowrap}
+nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 14px}
+.grp{margin:16px 10px 6px;font-size:12px;font-weight:700;color:#5f8f94;white-space:nowrap}
+.nv{display:flex;align-items:center;gap:14px;width:100%;height:44px;padding:0 13px;border-radius:22px;color:inherit;text-decoration:none;white-space:nowrap;margin:2px 0;position:relative}
+.nv:hover{color:#fff;background:rgba(255,255,255,.06)}
+.nv.on{background:#fff;color:var(--dt);font-weight:800}
+.nv b{margin-left:auto;background:var(--or);color:#fff;border-radius:10px;padding:0 7px;font-size:11px}
+.fold{margin:10px auto 16px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#cfe6e8;display:grid;place-items:center;flex:none}
+body.mini aside{width:76px}
+body.mini .nv span,body.mini .nv b,body.mini .brand span{display:none}
+body.mini .grp{font-size:0;margin:8px 14px;border-top:1px solid rgba(255,255,255,.12)}
+body.mini .fold svg{transform:rotate(180deg)}
+.content{display:flex;flex-direction:column;min-width:0;min-height:0}
+header{display:flex;gap:14px;align-items:center;padding:0 28px;height:70px;flex:none}
+header h1{font-size:22px;font-weight:800;margin:0;margin-right:auto}
+.srch{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:24px;padding:0 16px;height:44px;width:340px;color:var(--mut)}
+.srch input{border:0;background:none;outline:0;flex:1;min-width:0}
+.rb{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--soft);color:var(--dt);position:relative}
+.rb.o{background:var(--or);color:#fff}
+.rb sup{position:absolute;top:-2px;right:-2px;background:var(--cy);color:#fff;border-radius:10px;font-size:11px;padding:0 6px;font-weight:700}
+.me{display:flex;gap:12px;align-items:center;text-align:right;line-height:1.2}
+.me small{color:var(--mut)}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none}
+#menu{display:none}
+.view{display:none;flex:1;min-height:0}
+.view.on{display:block;overflow-y:auto;padding:0 28px 24px}
+.view.ov.on{display:grid;grid-template-columns:1fr 330px;padding:0;overflow:hidden}
+.view.ib.on{display:grid;grid-template-columns:340px 1fr 300px;padding:0;overflow:hidden;border-top:1px solid var(--line)}
+.mc{overflow-y:auto;padding:0 28px 24px}
+.rc{overflow-y:auto;border-left:1px solid var(--line);padding:6px 24px 24px}
+.hi{display:flex;gap:18px;align-items:center;margin:4px 0 22px}
+.hi .av{width:64px;height:64px;font-size:20px;background:var(--dt)}
+.hi h2{margin:0;font-size:26px;font-weight:400}.hi h2 b{font-weight:800}
+.hi p{margin:2px 0 0;color:var(--mut)}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:22px;margin-bottom:18px;min-width:0}
+.card h3{margin:0 0 4px;font-size:19px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.card h3 a{color:var(--cy);font-size:14px;font-weight:600;text-decoration:none}
+.sub{color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.an{display:grid;grid-template-columns:1fr 1.1fr;gap:20px;align-items:end}
+.big{font-size:36px;font-weight:800;line-height:1.1;margin:6px 0}
+.up{color:var(--gr);font-weight:600}
+.bars{display:flex;gap:12px;align-items:flex-end;height:190px;padding-top:44px}
+.bars button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;color:var(--mut);font-size:12px;gap:8px;position:relative}
+.bars i{display:block;width:100%;border-radius:20px 20px 4px 4px;background:#b6e8ee}
+.bars .on i{background:var(--cy)}.bars .on{color:var(--dt);font-weight:800}
+.bars .on::before{content:attr(data-v);position:absolute;top:-6px;left:50%;transform:translate(-50%,-100%);background:var(--dt);color:#fff;border-radius:10px;padding:4px 10px;font-size:13px;white-space:nowrap;font-weight:700}
+.tot{display:flex;gap:40px;border-top:1px solid var(--line);margin-top:18px;padding-top:18px;flex-wrap:wrap}
+.tot div{display:flex;gap:14px;align-items:center}
+.tot .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.1);background:var(--panel)}
+.tot b{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.tile{border-radius:14px;padding:12px;color:#fff;font-weight:700}
+.tile b{display:block;font-size:30px;margin-top:10px;font-weight:700}
+.dn{display:flex;gap:18px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.ring{width:150px;height:150px;border-radius:50%;background:conic-gradient(var(--gr) 0 68%,var(--or) 68% 89%,var(--bl) 89% 100%);display:grid;place-items:center;flex:none}
+.ring div{width:112px;height:112px;border-radius:50%;background:var(--panel);display:grid;place-content:center;text-align:center}
+.ring b{font-size:26px;font-weight:800;line-height:1.1}
+.lg div{display:flex;gap:8px;align-items:center;margin:8px 0}
+.lg i{width:11px;height:11px;border-radius:3px;flex:none}
+.stk{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:14px 0 6px}
+.li{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.li:first-of-type{border-top:0}
+.li small{margin-left:auto;color:var(--mut);white-space:nowrap}
+.btn{border:0;border-radius:20px;padding:8px 16px;background:var(--soft);color:var(--dt);font-weight:700}
+.btn.p{background:var(--cy);color:#fff}
+.dd{display:flex;gap:10px;align-items:center;margin:14px 0}
+.dd h2{margin:0 auto 0 0;font-size:24px;font-weight:400}.dd h2 b{font-weight:800}
+.wk{display:flex;justify-content:space-between;margin-bottom:6px}
+.wk button{border:0;background:none;text-align:center;color:var(--mut);font-size:12px}
+.wk span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--soft);color:var(--ink);font-weight:700;font-size:15px;margin-bottom:4px}
+.wk .on span{background:var(--dt);color:#fff;width:42px;height:42px;margin-top:-2px}
+.tl{margin:18px 0}
+.tr{display:grid;grid-template-columns:66px 1fr;gap:8px;min-height:64px;border-top:1px solid var(--line);padding:8px 0;font-size:12px;color:var(--mut)}
+.ev{border-radius:14px;padding:10px 12px;color:#fff;display:flex;gap:10px;align-items:center;font-size:12px}
+.ev b{display:block;font-size:15px}
+.ev .ic{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center;flex:none}
+.act{display:flex;gap:12px;padding:12px 0}
+.act .av{width:40px;height:40px;font-size:12px}
+.act em{font-style:normal;font-weight:700;font-size:13px}
+.act p{margin:2px 0;color:var(--mut)}.act p b{color:var(--ink)}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.2px}
+.t1{background:var(--dt)}.t2{background:var(--bad)}.t3{background:#9fb0b4}.t4{background:var(--or)}
+.lp{overflow-y:auto;border-right:1px solid var(--line);min-height:0}
+.lh{display:flex;gap:10px;padding:18px 20px 8px}
+.lh .btn{flex:1;height:44px;display:flex;justify-content:center;align-items:center;gap:8px;font-size:15px}
+.tabs{display:flex;justify-content:space-between;padding:6px 24px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;display:flex;gap:6px;align-items:center;color:var(--dt);padding:8px 0;border-bottom:3px solid transparent}
+.tabs .on{border-color:var(--dt)}
+.tabs span{background:var(--soft);border-radius:10px;padding:0 7px;font-size:12px;color:var(--mut)}
+.cvh{display:flex;justify-content:space-between;padding:14px 20px;font-weight:800;border-bottom:1px solid var(--line)}
+.cv{display:flex;gap:12px;width:100%;padding:14px 20px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.cv.on{background:var(--soft)}
+.cv .av{width:44px;height:44px;position:relative}
+.cv .av sup{position:absolute;top:-4px;left:-4px;background:var(--or);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:grid;place-items:center}
+.cv div{flex:1;min-width:0}
+.cv .r{display:flex;justify-content:space-between}
+.cv p{margin:0 0 6px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp{display:flex;flex-direction:column;min-height:0;min-width:0}
+.ch{display:flex;gap:12px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line)}
+.ch div{margin-right:auto;min-width:0}.ch b{font-size:16px}.ch small{display:block;color:var(--mut)}
+.ch select{border:1px solid var(--line);border-radius:22px;padding:8px 12px;background:var(--panel)}
+.ms{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:10px}
+.hero{text-align:center;margin-bottom:14px}.hero .av{width:84px;height:84px;font-size:26px;margin:0 auto 8px}
+.hero b{font-size:21px}.hero a{color:var(--cy);font-weight:700}
+.row{display:flex;gap:10px;align-items:flex-end;max-width:78%}
+.row.me2{align-self:flex-end;flex-direction:row-reverse;text-align:left}
+.row .av{width:30px;height:30px;font-size:10px}
+.bu{border:1.5px solid var(--line);border-radius:14px;padding:9px 14px;background:var(--panel)}
+.bu.ai{background:rgba(28,188,203,.12);border-color:var(--cy)}
+.row small{display:block;color:var(--mut);font-size:11px;margin:2px 4px}
+.note{text-align:center;color:var(--mut);font-size:12px;margin:6px 0}
+.cmp{display:flex;gap:10px;align-items:center;margin:0 24px 20px;border:1.5px solid var(--line);border-radius:30px;padding:8px 8px 8px 16px;color:var(--mut)}
+.cmp input{flex:1;border:0;background:none;outline:0;min-width:0}
+.cmp .send{width:44px;height:44px;border-radius:50%;border:0;background:var(--cy);color:#fff;display:grid;place-items:center}
+.ip{overflow-y:auto;border-left:1px solid var(--line);padding:18px 22px}
+.ip .top{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
+.ip .nm{display:flex;gap:12px;align-items:center;margin:14px 0 8px;font-size:18px;font-weight:800}
+.fr{display:flex;gap:12px;align-items:center;margin:16px 0}
+.fr .ic{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--dt);flex:none}
+.fr small{color:var(--mut);display:block}
+details{border-top:1px solid var(--line);padding:14px 0}
+summary{font-weight:800;font-size:16px;cursor:pointer;display:flex;justify-content:space-between;list-style:none}
+summary::-webkit-details-marker{display:none}
+details p{margin:10px 0 0;color:var(--mut)}
+.bh{display:flex;gap:10px;margin:6px 0 18px;align-items:center;flex-wrap:wrap}
+.bh h2{margin:0 auto 0 0;font-size:20px;font-weight:800}
+.chip{border:0;background:var(--soft);border-radius:20px;padding:7px 16px;color:var(--dt);font-weight:700}
+.chip.on{background:var(--dt);color:#fff}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-size:13px;font-weight:600}
+.pill{display:inline-block;border-radius:20px;padding:2px 12px;font-size:12px;font-weight:700;background:rgba(28,188,203,.16);color:var(--dt)}
+.pill.w{background:rgba(255,154,26,.18);color:#b86a00}.pill.b{background:rgba(229,83,61,.15);color:var(--bad)}.pill.g{background:var(--soft);color:var(--mut)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.form{display:none;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end}
+.form.on{display:grid}
+.form label{display:grid;gap:4px;font-size:12px;color:var(--mut)}
+.form input,.form select{border:1.5px solid var(--line);border-radius:12px;padding:9px;background:var(--panel)}
+.empty{text-align:center;padding:80px 20px;color:var(--mut)}.empty h2{color:var(--ink);margin:0 0 6px}
+.gr4{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}.gr4 .card,.gc .card{margin:0}.gc{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.ph{height:110px;border-radius:14px;margin-bottom:12px}.mt{height:8px;border-radius:4px;background:var(--soft);margin-top:6px;overflow:hidden}.mt i{display:block;height:100%;border-radius:4px}
+.sw{width:42px;height:24px;border-radius:12px;border:0;background:#b8c6c9;position:relative;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}.sw.on{background:var(--cy)}.sw.on::after{left:21px}
+.fi,.fg input,.fg select,.fg textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel);margin-top:6px}.fg{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fg label{font-size:12px;color:var(--mut)}
+.sr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.sr small{display:block;color:var(--mut)}
+.nd{border:2px solid var(--line);border-left:6px solid var(--cy);border-radius:14px;padding:10px 14px;background:var(--panel)}.nd small{display:block;color:var(--mut)}.ar{text-align:center;color:var(--mut);margin:4px 0}.br{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.t21,.t32{display:grid;gap:18px}.t21{grid-template-columns:2fr 1fr}.t32{grid-template-columns:1.6fr 1fr}.t21 .card,.t32 .card{margin:0}
+.cd{background:var(--soft);border-radius:10px;padding:10px 12px;font-family:ui-monospace,monospace;font-size:13px;word-break:break-all}.ok{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--mut);flex:none;font-weight:800}.ok.d{background:var(--gr);color:#fff}
+@media(max-width:1240px){.t21,.t32{grid-template-columns:1fr}}@media(max-width:900px){.br,.fg{grid-template-columns:1fr}}
+@media(max-width:1240px){.view.ov.on{grid-template-columns:1fr}.rc{border-left:0;border-top:1px solid var(--line);overflow:visible}.mc{overflow:visible}.view.ov.on{overflow-y:auto}.view.ib.on{grid-template-columns:320px 1fr}.ip{display:none}}
+@media(max-width:900px){body{padding:0}.app{border-radius:0;box-shadow:none;grid-template-columns:1fr}aside{position:fixed;z-index:20;top:0;bottom:0;left:0;width:250px;transform:translateX(-100%);transition:transform .2s;padding-top:env(safe-area-inset-top,0px)}body.open aside{transform:none}#menu{display:grid}.srch{display:none}header{padding:0 14px}.two,.an{grid-template-columns:1fr}.view.on{padding:0 14px 20px}.mc{padding:0 14px 20px}.view.ib.on{grid-template-columns:1fr}.view.ib .cp{display:none}.view.ib.t .cp{display:flex}.view.ib.t .lp{display:none}.form{grid-template-columns:1fr 1fr}.me div{display:none}header h1{font-size:19px}}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M2 17l6-7 4 4 4-6 6 9"/></svg><span>MDR Beauty Studio</span></div>
+  <nav id="nav"></nav>
+  <button class="fold" id="fold" aria-label="Collapse sidebar"><svg class="i" viewBox="0 0 24 24"><path d="M7 7l5 5-5 5M13 7l5 5-5 5" style="transform:rotate(180deg);transform-origin:center"/></svg></button>
+</aside>
+<div class="content">
+  <header>
+    <button class="rb" id="menu" aria-label="Open menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <h1 id="title">Overview</h1>
+    <label class="srch"><svg class="i" viewBox="0 0 24 24"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4"/></svg><input placeholder="Search chats, orders, contacts" aria-label="Search"></label>
+    <button class="rb o" aria-label="Quick actions"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></button>
+    <button class="rb" aria-label="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0"/></svg><sup>2</sup></button>
+    <button class="rb" id="theme" aria-label="Switch theme"><svg class="i" viewBox="0 0 24 24"><path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/></svg></button>
+    <div class="me"><div>Mehedi<br><small>Owner</small></div><span class="av" style="background:var(--dt)">MD</span></div>
+  </header>
+
+  <section class="view ov" id="v-overview">
+    <div class="mc">
+      <div class="hi"><span class="av">MD</span><div><h2>Hi, <b>Mehedi</b></h2><p>Here’s your activity today, take a moment to have a look at this.</p></div></div>
+      <div class="card"><h3>Analytics</h3><span class="sub">Messages, 15 Nov - 21 Nov 2026</span>
+        <div class="an"><div><div style="margin-top:24px">Avg. daily conversations</div><div class="big">312</div><span class="up">↗ 3.89%</span> <span class="sub">vs 300 prev. 7 days</span></div><div class="bars" id="bars"></div></div>
+        <div class="tot"><div><span class="ic" style="color:var(--gr)"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span><b>21,820</b>Messages handled</span></div><div><span class="ic" style="color:var(--or)"><svg class="i" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></span><span><b>64%</b>Resolved by AI agent</span></div></div>
+      </div>
+      <div class="two">
+        <div class="card"><h3>Ticket summary<a href="#tickets">All tickets ›</a></h3>
+          <div class="tiles"><div class="tile" style="background:var(--or)">New<b>3</b></div><div class="tile" style="background:var(--bl)">Assigned<b>16</b></div><div class="tile" style="background:var(--cy)">Closed<b>36</b></div></div>
+          <div>On-time response rate</div><div style="display:flex;align-items:center;gap:12px"><b style="font-size:30px;color:var(--bl)">98%</b><span class="up">↗ 2.73%</span><svg viewBox="0 0 120 40" width="120" style="margin-left:auto"><path d="M2 34C20 36 28 14 50 22S80 24 98 8 116 6 118 6" fill="none" stroke="var(--cy)" stroke-width="3" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="card"><h3>Traffic and routing</h3>
+          <div class="dn"><div class="ring"><div><b>1,284</b><span class="sub">Chats today</span></div></div>
+          <div class="lg"><div><i style="background:var(--gr)"></i><span><b>873</b> WhatsApp <span class="sub">68%</span></span></div><div><i style="background:var(--or)"></i><span><b>270</b> Instagram <span class="sub">21%</span></span></div><div><i style="background:var(--bl)"></i><span><b>141</b> Messenger <span class="sub">11%</span></span></div></div></div>
+          <div class="stk"><i style="width:64%;background:var(--cy)"></i><i style="width:22%;background:var(--bl)"></i><i style="width:14%;background:var(--or)"></i></div>
+          <span class="sub">Routed to: AI agent 64% · Sales 22% · Support 14%</span>
+        </div>
+      </div>
+      <div class="card"><h3>Live queue<span class="sub" id="qn" style="font-size:14px;font-weight:600"></span></h3><div id="queue"></div></div>
+    </div>
+    <div class="rc">
+      <div class="dd"><h2><b>Today,</b> 21 November</h2><button class="btn" aria-label="Previous week">‹</button><button class="btn" aria-label="Next week">›</button></div>
+      <div class="wk" id="wk"></div>
+      <div class="tl" id="tl"></div>
+      <h3 style="margin:22px 0 0;font-size:19px;font-weight:800;display:flex;justify-content:space-between">Live activity<span class="sub">•••</span></h3>
+      <div id="feed"></div>
+    </div>
+  </section>
+
+  <section class="view ib" id="v-inbox">
+    <div class="lp">
+      <div class="lh"><button class="btn p"><svg class="i" viewBox="0 0 24 24"><path d="M21 3L3 11l7 3 3 7z"/></svg>Send message</button><button class="rb" aria-label="Search chats"><svg class="i" viewBox="0 0 24 24"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4"/></svg></button></div>
+      <div class="tabs"><button class="on" title="All chats"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>14</span></button><button title="Assigned to me"><svg class="i" viewBox="0 0 24 24"><path d="M9 11a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M18 8v6M15 11h6"/></svg><span>8</span></button><button title="Resolved"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6"/></svg><span>36</span></button><button title="Broadcast replies"><svg class="i" viewBox="0 0 24 24"><path d="M3 11v2l12 5V6zM18 9a4 4 0 010 6"/></svg><span>2</span></button></div>
+      <div class="cvh">Assigned messages<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></div>
+      <div id="convs"></div>
+    </div>
+    <div class="cp">
+      <div class="ch"><div><b id="ct">How much is the bridal package?</b><small id="cs">Created 3 mins ago • from WhatsApp</small></div><select aria-label="Assigned to"><option>Mehedi</option><option>Sana (Sales)</option><option>AI agent</option></select><button class="rb" aria-label="More">•••</button></div>
+      <div class="ms" id="ms"></div>
+      <div class="cmp"><svg class="i" viewBox="0 0 24 24"><path d="M20 11l-8 8a5 5 0 01-7-7l8-8a3.5 3.5 0 015 5l-8 8a2 2 0 01-3-3l7-7"/></svg><input id="cin" placeholder="Type your message here" aria-label="Message"><b title="Send product">Ab</b><button class="send" id="send" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M21 3L3 11l7 3 3 7z"/></svg></button></div>
+    </div>
+    <div class="ip">
+      <div class="top"><b>#329</b><span>Created 21 Nov 2026</span></div>
+      <div class="nm"><span class="av" id="iav" style="background:#e08a3c">JS</span><span id="inm">Joy Sarkar</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag t1">New lead</span><a style="color:var(--cy);font-weight:700" href="#inbox">View more info ›</a></div>
+      <div class="fr"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg></span><span><small>Phone (WhatsApp)</small>+91 98xxx xx210</span></div>
+      <div class="fr"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg></span><span><small>Email</small>joy.sarkar@gmail.com</span></div>
+      <div class="fr"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4"/></svg></span><span><small>Address</small>Bolpur, West Bengal</span></div>
+      <div class="fr"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"/></svg></span><span><small>Timezone</small>India (GMT+5:30)</span></div>
+      <details open><summary>Customer journey<span>⌃</span></summary><p><b style="color:var(--ink)">Asked about bridal package</b><br>Today, 9:48 AM · Status open</p><p style="color:var(--cy);font-weight:700">View all activity</p></details>
+      <details open><summary>Orders<span>⌃</span></summary><p>#1048 · Saffron serum · ₹2,400 · Paid</p><p>#1021 · Hair pack · ₹899 · Delivered</p></details>
+    </div>
+  </section>
+
+  <section class="view" id="v-orders">
+    <div class="bh"><h2>Orders</h2><button class="chip on">All</button><button class="chip">New</button><button class="chip">Paid</button><button class="chip">Delivered</button><button class="btn p" id="newOrder">+ New order</button></div>
+    <form class="form card" id="oform"><label>Customer<input id="oc" required placeholder="Customer name"></label><label>Items<input id="oi" required placeholder="2 x Saffron serum"></label><label>Amount (₹)<input id="oa" type="number" min="0" required></label><label>Source<select id="os"><option>Manual</option><option>WhatsApp</option><option>Instagram</option><option>Messenger</option></select></label><button class="btn p" type="submit">Save order</button><button class="btn" type="button" id="ocx">Cancel</button></form>
+    <div class="card tw"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Amount</th><th>Source</th><th>Status</th></tr></thead><tbody id="otb"></tbody></table></div>
+  </section>
+  <section class="view" id="v-booking">
+    <div class="bh"><h2>Bookings and appointments</h2><button class="chip on">Today</button><button class="chip">This week</button><button class="chip">All</button><button class="btn p">+ New booking</button></div>
+    <div class="card tw"><table><thead><tr><th>Time</th><th>Customer</th><th>Service</th><th>Staff</th><th>Source</th><th>Status</th></tr></thead><tbody id="btb"></tbody></table></div>
+  </section>
+  <section class="view" id="v-tickets">
+    <div class="bh"><h2>Support tickets</h2><button class="chip on">Open</button><button class="chip">Pending</button><button class="chip">Resolved</button><button class="btn p">+ New ticket</button></div>
+    <div class="card tw"><table><thead><tr><th>Ticket</th><th>Subject</th><th>Customer</th><th>Priority</th><th>Assigned</th><th>Status</th></tr></thead><tbody id="ttb"></tbody></table></div>
+  </section>
+  <section class="view" id="v-other"></section>
+</div>
+</div>
+<script>
+var I={ov:'M4 5h16v14H4zM4 10h16M10 10v9',ib:'M4 5h16v11H9l-5 4z',or:'M6 7h12l-1 13H7zM9 7a3 3 0 016 0',bk:'M4 6h16v14H4zM4 11h16M8 3v4M16 3v4',tk:'M4 8a2 2 0 002-2h12a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H6a2 2 0 00-2-2v-2a2 2 0 000-4z',pr:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',bc:'M3 11v2l12 5V6zM18 9a4 4 0 010 6',kn:'M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h10',fu:'M12 7v5l3 2M21 12a9 9 0 11-3-6.7',au:'M13 3L5 14h6l-1 7 8-11h-6z',ch:'M5 12a7 7 0 0114 0M8 12a4 4 0 018 0M12 12v.1M12 16v5',bd:'M4 21V8l8-5 8 5v13M9 21v-6h6v6',bl:'M3 6h18v12H3zM3 10h18',gd:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 17v-5M12 8v.1',tm:'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M16 5a3 3 0 010 6M18 15a5 5 0 013 5',dv:'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',in:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',st:'M4 7h10M18 7h2M4 17h2M10 17h10M16 7a2 2 0 100 .1M8 17a2 2 0 100 .1'};
+var N=[['Work',[['overview','Overview','ov'],['inbox','Inbox','ib',14],['orders','Orders','or',3],['booking','Booking','bk'],['tickets','Tickets','tk',5]]],['Grow',[['products','Products','pr'],['broadcasts','Broadcasts','bc'],['knowledge','Knowledge','kn'],['followups','Follow-ups','fu'],['automation','Automation','au']]],['Setup',[['channels','Channels','ch'],['business','Business details','bd'],['billing','Billing','bl'],['guide','Guide','gd'],['team','Team','tm']]],['Settings',[['developer','Developer','dv'],['integrations','Integrations','in'],['settings','All settings','st']]]];
+var $=function(s){return document.querySelector(s)},$$=function(s){return document.querySelectorAll(s)};
+N.forEach(function(g){var h=document.createElement('div');h.className='grp';h.textContent=g[0];$('#nav').appendChild(h);g[1].forEach(function(x){var a=document.createElement('a');a.className='nv';a.href='#'+x[0];a.dataset.k=x[0];a.dataset.t=x[1];a.title=x[1];a.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="'+I[x[2]]+'"/></svg><span>'+x[1]+'</span>'+(x[3]?'<b>'+x[3]+'</b>':'');$('#nav').appendChild(a)})});
+var H=function(t,ch,b){return '<div class="bh"><h2>'+t+'</h2>'+(ch||[]).map(function(c,i){return '<button class="chip'+(i?'':' on')+'">'+c+'</button>'}).join('')+(b?'<button class="btn p">'+b+'</button>':'')+'</div>'};
+var TB=function(h,r){return '<div class="card tw"><table><thead><tr>'+h.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+r.map(function(x){return '<tr>'+x.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'};
+var PL=function(t,c){return '<span class="pill '+(c||'')+'">'+t+'</span>'},SW=function(on){return '<button class="sw'+(on?' on':'')+'" role="switch" aria-checked="'+!!on+'" aria-label="Toggle"></button>'};
+var SR=function(l,s,on){return '<div class="sr"><span>'+l+(s?'<small>'+s+'</small>':'')+'</span>'+SW(on)+'</div>'};
+var BR=function(l,v,m,c){return '<div style="margin:14px 0"><div style="display:flex;justify-content:space-between"><span>'+l+'</span><b>'+v.toLocaleString('en-IN')+' <span class="sub">of '+m.toLocaleString('en-IN')+'</span></b></div><div class="mt"><i style="width:'+Math.round(v/m*100)+'%;background:'+(c||'var(--cy)')+'"></i></div></div>'};
+var AV=function(i,c){return '<span class="av" style="width:34px;height:34px;font-size:12px;background:'+c+';display:inline-grid;vertical-align:middle;margin-right:10px">'+i+'</span>'};
+var DT=function(c){return '<span class="dot" style="background:'+c+'"></span>'},WA='var(--gr)',IG='var(--or)',MS='var(--bl)';
+var ND=function(t,s,c){return '<div class="nd" style="border-left-color:'+c+'"><b>'+t+'</b><small>'+s+'</small></div>'},AR='<div class="ar">↓</div>';
+var PG={
+products:function(){var P=[['Saffron serum 30 ml',1200,14,'#f4b860'],['Herbal hair oil',550,48,'#7bc8a4'],['Hair pack',899,6,'#d98cb3'],['Face wash',350,120,'#7fb7e6'],['Bridal glow kit',4500,9,'#e69a7a'],['Aloe gel',299,0,'#a6d96a'],['Kajal pencil',199,75,'#8d8aa6'],['Lip balm',149,32,'#e87a8d']];return H('Products',['All','Active','Low stock','Out of stock'],'+ New product')+'<div class="gr4">'+P.map(function(p,i){return '<div class="card"><div class="ph" style="background:'+p[3]+'"></div><b>'+p[0]+'</b><div class="sub">SKU MDR-'+(101+i)+'</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><b>₹'+p[1].toLocaleString('en-IN')+'</b>'+(p[2]==0?PL('Out of stock','b'):p[2]<10?PL(p[2]+' left','w'):PL(p[2]+' in stock'))+'</div><button class="btn" style="width:100%;margin-top:10px">Send in chat</button></div>'}).join('')+'</div>'},
+broadcasts:function(){return H('Broadcasts',['All','Scheduled','Sent','Drafts'],'+ New broadcast')+TB(['Campaign','Template','Audience','Delivered','Read','Replies','Status'],[['<b>Diwali offer</b>','diwali_offer_v2','Customers, 2,000','91%','64%','212',PL('Sent')],['<b>Bridal season reminder</b>','bridal_reminder','Leads, 840','Scheduled for 24 Nov, 10:00','-','-',PL('Scheduled','w')],['<b>New serum launch</b>','serum_launch','Tag: skincare, 5,300','97%','71%','388',PL('Sent')],['<b>Feedback request</b>','feedback_ask','Last 30 days, 1,120','Sending, 42%','-','-',PL('Sending','w')]])},
+knowledge:function(){return H('Knowledge',['All sources','Documents','FAQs','Website'],'+ Add source')+'<div class="t21">'+TB(['Source','Type','Used by','Updated','Status'],[['<b>Price list 2026.pdf</b>','Document','AI agent','2 days ago',PL('Ready')],['<b>Bridal package FAQ</b>','FAQ, 24 items','AI agent','Today',PL('Ready')],['<b>mdrbeauty.in</b>','Website','AI agent','5 days ago',PL('Ready')],['<b>Return policy.docx</b>','Document','AI agent','Just now',PL('Processing','w')]])+'<div class="card"><h3>Test the AI agent</h3><span class="sub">Ask a customer question and check the answer.</span><input class="fi" value="Is the saffron serum safe for oily skin?" aria-label="Question"><button class="btn p" style="margin-top:10px">Ask</button><div class="bu ai" style="margin-top:14px">Yes. It is lightweight and does not clog pores. It costs ₹1,200 for 30 ml, and 14 are in stock.<div class="sub" style="font-size:12px;margin-top:4px">Source: Price list 2026.pdf</div></div></div></div>'},
+followups:function(){var R=[['Joy Sarkar','Send bridal package quote',WA,'Today, 11:00','Sana'],['Arif Hossain','Confirm 3-box price',IG,'Today, 14:30','Mehedi'],['Meera Pal','Check courier status',MS,'Today, 16:00','Piu'],['Sanjay Roy','Ask for hair spa feedback',WA,'Overdue, 2 days','Sana']];return H('Follow-ups',['Today','Overdue','Upcoming','Done'],'+ New follow-up')+TB(['Contact','Task','Channel','Due','Owner',''],R.map(function(r){return ['<b>'+r[0]+'</b>',r[1],DT(r[2]),/Overdue/.test(r[3])?PL(r[3],'b'):r[3],r[4],'<button class="btn md">Mark done</button>']}))},
+automation:function(){return H('Automation',['Bot flows','Auto-replies','Rules'],'+ New flow')+'<div class="t32"><div class="card"><h3>Reply to new WhatsApp message'+PL('Live')+'</h3><span class="sub">Runs on every new customer message.</span><div style="margin-top:16px">'+ND('Trigger','New message on WhatsApp','var(--cy)')+AR+ND('Condition','Inside working hours? (9 am to 8 pm)','var(--or)')+'<div class="br" style="margin-top:10px"><div><b style="color:var(--gr)">Yes</b>'+ND('Action','AI agent replies using Knowledge','var(--bl)')+AR+ND('Condition','Confident answer?','var(--or)')+'<div class="br" style="margin-top:10px">'+ND('Yes','Send reply',WA)+ND('No','Hand off to Sales','var(--bad)')+'</div></div><div><b style="color:var(--bad)">No</b>'+ND('Action','Send away message','var(--bl)')+AR+ND('Action','Create follow-up for tomorrow','var(--bl)')+'</div></div></div></div><div class="card"><h3>Bot settings</h3>'+SR('AI auto-reply','Answer new chats automatically',1)+SR('Reply in customer’s language','English, Bengali, Hindi',1)+SR('Hand off when customer asks for a person','Words like human, agent',1)+SR('Away message outside working hours','',0)+'<div class="fg" style="margin-top:12px"><label>Daily AI reply limit<input type="number" value="500"></label><label>Working hours<input value="9:00 to 20:00"></label></div><button class="btn p" style="margin-top:16px">Save settings</button></div></div>'},
+channels:function(){var C=function(n,c,d,s,b){return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">'+DT(c)+n+'</h3>'+s+'</div><p class="sub">'+d+'</p>'+b+'</div>'};return H('Channels',[],'')+'<div class="gc">'+C('WhatsApp',WA,'+91 98xxx xx210<br>Quality rating: High · 4 templates approved',PL('Connected'),'<button class="btn">Manage templates</button> <button class="btn">Add another number</button>')+C('Instagram',IG,'@mdrbeauty<br>Direct messages and story replies',PL('Connected'),'<button class="btn">Manage</button>')+C('Messenger',MS,'Connect your Facebook page to receive messages here.',PL('Not connected','g'),'<button class="btn p">Connect Messenger</button>')+'</div><div class="card" style="margin-top:18px"><h3>How connecting works</h3><span class="sub">Each channel connects with your Meta login. We never see your password, and you can disconnect at any time.</span></div>'},
+business:function(){return H('Business details',[],'')+'<div class="card"><div class="fg"><label>Business name<input value="MDR Beauty Studio"></label><label>Category<select><option>Beauty and wellness</option><option>Retail</option><option>Education</option></select></label><label>Phone<input value="+91 98xxx xx210"></label><label>Email<input value="hello@mdrbeauty.in"></label><label>Address<input value="Main Road, Bolpur"></label><label>City and state<input value="Bolpur, West Bengal"></label><label>Timezone<select><option>India (GMT+5:30)</option></select></label><label>Default language<select><option>English</option><option>বাংলা</option><option>हिन्दी</option></select></label><label>Opens at<input value="09:00"></label><label>Closes at<input value="20:00"></label></div><button class="btn p" style="margin-top:18px">Save changes</button></div>'},
+billing:function(){return H('Billing',[],'')+'<div class="t21"><div class="card"><h3>Usage this month<span class="sub" style="font-size:14px">Resets on 12 Dec</span></h3>'+BR('Messages',6200,10000)+BR('AI replies',3980,5000,'var(--or)')+BR('Contacts',48300,100000)+BR('Team seats',4,5,'var(--bl)')+'</div><div class="card"><h3>Growth plan</h3><div class="big">₹2,999<span class="sub" style="font-size:15px"> /month</span></div><p class="sub">Renews on 12 Dec 2026 by UPI autopay.</p><button class="btn p">Upgrade plan</button> <button class="btn">Change payment method</button></div></div><div style="height:18px"></div>'+TB(['Invoice','Date','Amount','Status',''],[['INV-2026-011','12 Nov 2026','₹2,999',PL('Paid'),'<button class="btn">Download</button>'],['INV-2026-010','12 Oct 2026','₹2,999',PL('Paid'),'<button class="btn">Download</button>'],['INV-2026-009','12 Sep 2026','₹2,999',PL('Paid'),'<button class="btn">Download</button>']])},
+guide:function(){var S=[['Connect WhatsApp',1],['Add business details',1],['Add your products',1],['Upload knowledge for the AI agent',0],['Turn on the AI agent',0],['Invite your team',0]];return H('Guide',[],'')+'<div class="t21"><div class="card"><h3>Get set up<span class="sub" style="font-size:14px">3 of 6 done</span></h3><div class="mt" style="margin-bottom:8px"><i style="width:50%;background:var(--cy)"></i></div>'+S.map(function(s){return '<div class="sr"><span style="display:flex;gap:12px;align-items:center"><span class="ok'+(s[1]?' d':'')+'">'+(s[1]?'✓':'')+'</span>'+s[0]+'</span>'+(s[1]?PL('Done'):'<button class="btn p">Start</button>')+'</div>'}).join('')+'</div><div class="card"><h3>Need help?</h3><div class="sr"><span>Video tutorials<small>Short walkthroughs</small></span><button class="btn">Watch</button></div><div class="sr"><span>Read the docs<small>Step-by-step articles</small></span><button class="btn">Open</button></div><div class="sr"><span>Talk to support<small>Replies within a few hours</small></span><button class="btn p">New ticket</button></div></div></div>'},
+team:function(){var M=[['MD','var(--dt)','Mehedi','Owner','mehedi@mdrbeauty.in','Active',34],['SR','#e08a3c','Sana Roy','Sales','sana@mdrbeauty.in','Active',58],['PD','#6a5bd6','Piu Das','Support','piu@mdrbeauty.in','Active',41],['RS','#d6336c','Rahul Sen','Agent','rahul@mdrbeauty.in','Invited',0]];return H('Team',['All','Active','Invited'],'+ Invite member')+TB(['Member','Role','Email','Status','Chats today'],M.map(function(m){return [AV(m[0],m[1])+'<b>'+m[2]+'</b>','<select class="fi" style="width:auto;margin:0"><option>'+m[3]+'</option><option>Admin</option><option>Agent</option><option>Viewer</option></select>',m[4],m[5]=='Active'?PL('Active'):PL('Invited','w'),m[6]]}))},
+developer:function(){return H('Developer',[],'+ Create API key')+'<div class="t21">'+TB(['Key name','Key','Created','Last used'],[['<b>Website form</b>','<span class="cd">wk_live_••••••••3f9a</span>','2 Nov 2026','Today'],['<b>Zapier</b>','<span class="cd">wk_live_••••••••b21c</span>','18 Oct 2026','3 days ago']])+'<div class="card"><h3>Webhook</h3><span class="sub">We send events to this address.</span><div class="cd" style="margin:10px 0">https://api.mdrbeauty.in/hooks/events</div>'+SR('New message','',1)+SR('New order','',1)+SR('Ticket updated','',0)+'<button class="btn p" style="margin-top:12px">Save webhook</button></div></div>'},
+integrations:function(){var G=[['Razorpay','Collect payments in chat',1],['Google Sheets','Send new leads to a sheet',0],['Google Calendar','Sync bookings',1],['Shopify','Import products and orders',0],['WooCommerce','Import products and orders',0],['Zapier','Connect 5,000+ apps',0]];return H('Integrations',['All','Payments','Commerce','Productivity'],'')+'<div class="gc">'+G.map(function(g){return '<div class="card"><div style="display:flex;gap:12px;align-items:center">'+AV(g[0][0],'var(--dt)')+'<div><b>'+g[0]+'</b><div class="sub">'+g[1]+'</div></div></div><button class="btn tg'+(g[2]?'':' p')+'" style="margin-top:14px">'+(g[2]?'Connected':'Connect')+'</button></div>'}).join('')+'</div>'},
+settings:function(){return H('All settings',[],'')+'<div class="gc"><div class="card"><h3>Notifications</h3>'+SR('New chat assigned to me','',1)+SR('Daily summary email','',1)+SR('Sound for new messages','',0)+'</div><div class="card"><h3>Security</h3>'+SR('Two-factor login','Ask for a code at sign in',0)+SR('Log out inactive sessions','After 30 days',1)+'<button class="btn" style="margin-top:10px">Change password</button></div><div class="card"><h3>Language and region</h3><div class="fg"><label>Language<select><option>English</option><option>বাংলা</option><option>हिन्दी</option></select></label><label>Currency<select><option>INR (₹)</option><option>USD ($)</option></select></label></div></div><div class="card"><h3>Data and privacy</h3>'+SR('Save chat history','Keep for 12 months',1)+'<button class="btn" style="margin-top:10px">Export my data</button> <button class="btn" style="margin-top:10px;color:var(--bad)">Delete account</button></div></div>'}};
+document.addEventListener('click',function(e){var s=e.target.closest('.sw');if(s){s.classList.toggle('on');s.setAttribute('aria-checked',s.classList.contains('on'))}var t=e.target.closest('.tg');if(t){var off=t.classList.toggle('p');t.textContent=off?'Connect':'Connected'}var d=e.target.closest('.md');if(d){d.outerHTML='<span class="pill">Done</span>'}});
+function route(){var k=(location.hash||'#overview').slice(1),v=$('#v-'+k),a=document.querySelector('.nv[data-k="'+k+'"]');if(!v){v=$('#v-other');v.innerHTML=PG[k]?PG[k]():'<div class="empty"><h2>Page not found</h2></div>';v.scrollTop=0}
+$$('.view').forEach(function(e){e.classList.remove('on')});v.classList.add('on');$$('.nv').forEach(function(e){e.classList.toggle('on',e.dataset.k===k)});$('#title').textContent=a?a.dataset.t:'Overview';document.body.classList.remove('open')}
+addEventListener('hashchange',route);route();
+$('#fold').onclick=function(){document.body.classList.toggle('mini')};
+$('#menu').onclick=function(){document.body.classList.toggle('open')};
+$('#theme').onclick=function(){var r=document.documentElement,d=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);r.dataset.theme=d?'light':'dark'};
+var D=[['Sun',1820],['Mon',2140],['Tue',1960],['Wed',2480],['Thu',2890],['Fri',3120],['Sat',2410]];
+$('#bars').innerHTML=D.map(function(d,i){return '<button data-v="'+d[1].toLocaleString()+' msgs" class="'+(i==5?'on':'')+'"><i style="height:'+Math.round(d[1]/3300*100)+'%"></i>'+d[0]+'</button>'}).join('');
+$$('#bars button').forEach(function(b){b.onmouseenter=b.onfocus=b.onclick=function(){$$('#bars button').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
+var W=[['Mon',16],['Tue',17],['Wed',18],['Thu',19],['Fri',20],['Sat',21],['Sun',22]];
+$('#wk').innerHTML=W.map(function(w){return '<button class="'+(w[1]==21?'on':'')+'"><span>'+w[1]+'</span>'+w[0]+'</button>'}).join('');
+$$('#wk button').forEach(function(b){b.onclick=function(){$$('#wk button').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
+var E=[['9:30 am','Bridal trial','Booking · Nasrin Khatun','var(--cy)'],['11:00 am','Refund request #211','Ticket follow-up','var(--or)'],['1:30 pm','Diwali offer','Scheduled broadcast','var(--bl)'],['3:00 pm','Facial','Booking · Meera Pal','var(--cy)']];
+$('#tl').innerHTML=E.map(function(e){return '<div class="tr"><span>'+e[0]+'</span><div class="ev" style="background:'+e[3]+'"><span class="ic" style="color:'+e[3]+'"><svg class="i" viewBox="0 0 24 24"><path d="'+I.bk+'"/></svg></span><span><b>'+e[1]+'</b>'+e[2]+'</span></div></div>'}).join('');
+var A=[['RD','#e08a3c','New order','var(--or)','<b>Riya Das</b> paid order #1048','Today, 9:48 AM'],['AI','var(--dt)','AI agent replied','var(--gr)','answered a stock question for <b>Riya Das</b>','Today, 9:46 AM'],['AH','#6a5bd6','New lead','var(--cy)','<b>Arif Hossain</b> messaged from Instagram','Today, 9:40 AM'],['MP','#d6336c','Ticket opened','var(--bad)','<b>Meera Pal</b> raised #212, order not delivered','Yesterday, 3:58 PM']];
+$('#feed').innerHTML=A.map(function(a){return '<div class="act"><span class="av" style="background:'+a[1]+'">'+a[0]+'</span><div><em style="color:'+a[3]+'">⚑ '+a[2]+'</em><p>'+a[4]+'</p><p>'+a[5]+'</p></div></div>'}).join('');
+var Q=[['Arif Hossain','ig','Price for 3 boxes?',412],['Nasrin Khatun','wa','Can I book for Sunday?',188],['Meera Pal','ms','Where is my order?',95],['Joy Sarkar','wa','Need a bridal package quote',41]],CC={wa:'var(--gr)',ig:'var(--or)',ms:'var(--bl)'};
+function rq(){$('#qn').textContent=Q.length+' waiting';$('#queue').innerHTML=Q.map(function(q){return '<div class="li"><span class="dot" style="background:'+CC[q[1]]+';margin:0"></span><div><b>'+q[0]+'</b><div class="sub">'+q[2]+'</div></div><small>'+Math.floor(q[3]/60)+'m '+('0'+q[3]%60).slice(-2)+'s</small><button class="btn p">Pick up</button></div>'}).join('')}rq();
+setInterval(function(){Q.forEach(function(q){q[3]++});rq()},1000);
+var T={nl:['New lead','t1'],nf:['Need follow-up','t2'],gc:['Going cold','t3'],hl:['Hot lead','t4']};
+var C=[['Joy Sarkar','JS','#e08a3c','wa','Can someone help me with this?','09:47 AM',2,'nl','How much is the bridal package?'],['Arif Hossain','AH','#6a5bd6','ig','Price for 3 boxes?','09:44 AM',1,'hl','Price for 3 boxes of herbal oil'],['Meera Pal','MP','#d6336c','ms','Thank you! waiting for your answer','09:37 AM',2,'nf','Where is my order #1046?'],['Nasrin Khatun','NK','#2450e0','wa','Can I book for Sunday?','Yesterday',0,'nl','Booking for Sunday'],['Sanjay Roy','SR','#7a8c91','wa','Thanks for your answer, maybe next time','Yesterday',0,'gc','Hair spa pricing']];
+$('#convs').innerHTML=C.map(function(c,i){return '<button class="cv'+(i?'':' on')+'"><span class="av" style="background:'+c[2]+'">'+c[1]+(c[6]?'<sup>'+c[6]+'</sup>':'')+'</span><div><span class="r"><b>'+c[0]+'</b><small class="sub">'+c[5]+'</small></span><p>'+c[4]+'</p><span class="tag '+T[c[7]][1]+'">'+T[c[7]][0]+'</span> <span class="dot" style="background:'+CC[c[3]]+';margin:0 0 0 6px" title="Channel"></span></div></button>'}).join('');
+var CH={wa:'WhatsApp',ig:'Instagram',ms:'Messenger'};
+function sel(i){var c=C[i];$$('.cv').forEach(function(x,j){x.classList.toggle('on',j==i)});$('#ct').textContent=c[8];$('#cs').textContent='Created 3 mins ago • from '+CH[c[3]];$('#inm').textContent=c[0];$('#iav').textContent=c[1];$('#iav').style.background=c[2];
+$('#ms').innerHTML='<div class="hero"><span class="av" style="background:'+c[2]+'">'+c[1]+'</span><b>'+c[0]+'</b><div>Source from <a>'+CH[c[3]]+'</a></div></div><div class="note">This is the very beginning of your conversation with '+c[0]+'</div><div class="row"><span class="av" style="background:'+c[2]+'">'+c[1]+'</span><div><div class="bu">'+c[8]+'</div><div class="bu" style="margin-top:6px">'+c[4]+'</div><small>09:48 AM</small></div></div><div class="note">This conversation is assigned to Mehedi (You)</div><div class="row me2"><span class="av" style="background:var(--dt)">MD</span><div><div class="bu">Hi '+c[0].split(' ')[0]+', sure we can help.</div><small>09:48 AM</small></div></div><div class="row me2"><span class="av" style="background:var(--cy)">AI</span><div><div class="bu ai">I can share our packages and prices right here. Which service do you need?</div><small>AI agent · 09:48 AM</small></div></div>';$('#v-inbox').classList.add('t');$('#ms').scrollTop=1e5}
+$$('.cv').forEach(function(b,i){b.onclick=function(){sel(i)}});sel(0);$('#v-inbox').classList.remove('t');
+function snd(){var v=$('#cin').value.trim();if(!v)return;var d=document.createElement('div');d.className='row me2';d.innerHTML='<span class="av" style="background:var(--dt)">MD</span><div><div class="bu"></div><small>Now</small></div>';d.querySelector('.bu').textContent=v;$('#ms').appendChild(d);$('#cin').value='';$('#ms').scrollTop=1e5}
+$('#send').onclick=snd;$('#cin').onkeydown=function(e){if(e.key==='Enter')snd()};
+var O=[['#1048','Riya Das','2 x Saffron serum',2400,'WhatsApp','Paid'],['#1047','Arif Hossain','3 x Herbal oil',1650,'Instagram','New'],['#1046','Meera Pal','1 x Hair pack',899,'Messenger','Shipped'],['#1045','Walk-in','5 x Face wash',1750,'Manual','Delivered']],SC={WhatsApp:'var(--gr)',Instagram:'var(--or)',Messenger:'var(--bl)',Manual:'var(--mut)'};
+function src(s){return '<span class="dot" style="background:'+SC[s]+'"></span>'+s}
+function ro(){$('#otb').innerHTML=O.map(function(o){var c=o[5]=='New'?'w':o[5]=='Delivered'?'g':'';return '<tr><td><b>'+o[0]+'</b></td><td>'+o[1]+'</td><td>'+o[2]+'</td><td>₹'+Number(o[3]).toLocaleString('en-IN')+'</td><td>'+src(o[4])+'</td><td><span class="pill '+c+'">'+o[5]+'</span></td></tr>'}).join('')}ro();
+$('#newOrder').onclick=function(){$('#oform').classList.add('on');$('#oc').focus()};
+$('#ocx').onclick=function(){$('#oform').classList.remove('on')};
+$('#oform').onsubmit=function(e){e.preventDefault();O.unshift(['#'+(1049+O.length-4),$('#oc').value,$('#oi').value,$('#oa').value,$('#os').value,'New']);ro();e.target.reset();e.target.classList.remove('on')};
+function tb(id,rows,si){$(id).innerHTML=rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td>'+(i==r.length-1?'<span class="pill '+(/Pending|High/.test(c)?'w':/Cancelled/.test(c)?'b':'')+'">'+c+'</span>':i==si?src(c):c)+'</td>'}).join('')+'</tr>'}).join('')}
+tb('#btb',[['11:00','Nasrin Khatun','Bridal trial','Sana','WhatsApp','Confirmed'],['13:30','Joy Sarkar','Hair spa','Piu','Instagram','Pending'],['15:00','Meera Pal','Facial','Sana','Messenger','Confirmed'],['17:00','Walk-in','Threading','Piu','Manual','Cancelled']],4);
+tb('#ttb',[['#212','Order not delivered','Meera Pal','High','Support','Open'],['#211','Refund request','Sanjay Roy','Medium','Sana','Pending'],['#210','Wrong shade received','Riya Das','Low','Support','Open']],-1);
+</script>
+</body>
+</html>

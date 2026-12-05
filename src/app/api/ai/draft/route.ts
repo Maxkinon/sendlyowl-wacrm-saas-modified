@@ -6,11 +6,13 @@ import { buildConversationContext } from '@/lib/ai/context'
 import { retrieveKnowledge } from '@/lib/ai/knowledge'
 import { generateReply } from '@/lib/ai/generate'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
+import { retrieveProductContext } from '@/lib/ai/product-context'
 import { latestUserMessage } from '@/lib/ai/query'
 import { logAiUsage } from '@/lib/ai/usage'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { AiError } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
+import { checkUsageLimit } from '@/lib/billing/usage'
 
 const t = getT('Api')
 
@@ -35,6 +37,23 @@ export async function POST(request: Request) {
       RATE_LIMITS.aiDraftAccount,
     )
     if (!accountLimit.success) return rateLimitResponse(accountLimit)
+
+    // Billing: check ai_replies quota before calling the provider.
+    const { data: accRow } = await supabase
+      .from('accounts')
+      .select('organization_id')
+      .eq('id', accountId)
+      .maybeSingle()
+
+    if (accRow?.organization_id) {
+      const withinLimit = await checkUsageLimit(accRow.organization_id, 'ai_replies')
+      if (!withinLimit) {
+        return NextResponse.json(
+          { error: t('ai.replyLimitReached') },
+          { status: 429 },
+        )
+      }
+    }
 
     const body = await request.json().catch(() => null)
     const conversationId =
@@ -101,10 +120,19 @@ export async function POST(request: Request) {
       latestUserMessage(messages),
     )
 
+    // Product catalog — lets the draft cite real prices/stock (best-effort).
+    const products = await retrieveProductContext(
+      supabase,
+      accountId,
+      config,
+      latestUserMessage(messages),
+    )
+
     const systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
       mode: 'draft',
       knowledge,
+      products,
     })
 
     const { text, usage } = await generateReply({ config, systemPrompt, messages })

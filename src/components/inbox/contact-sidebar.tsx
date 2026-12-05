@@ -35,12 +35,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
+import { ContactCommerce } from "@/components/inbox/contact-commerce";
 
 interface ContactSidebarProps {
   contact: Contact | null;
+  /** Open conversation, so orders/bookings made here link back to it. */
+  conversationId?: string | null;
 }
 
-export function ContactSidebar({ contact }: ContactSidebarProps) {
+export function ContactSidebar({ contact, conversationId }: ContactSidebarProps) {
   const tSidebar = useTranslations("Inbox.sidebar");
   const dateLocale = getDateLocale(useLocale());
   const tThread = useTranslations("Inbox.messageThread");
@@ -226,10 +229,19 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           {/* Divider */}
           <div className="my-4 border-t border-border" />
 
+          {/* Customer journey: orders, spend, next booking */}
+          <ContactCommerce
+            contact={{ id: contact.id, name: contact.name ?? null, phone: contact.phone ?? null }}
+            conversationId={conversationId}
+          />
+
+          {/* Divider */}
+          <div className="my-4 border-t border-border" />
+
           {/* Tags */}
           <div>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <div className="eyebrow flex items-center gap-2 px-1 text-muted-foreground">
                 <TagIcon className="h-3 w-3" />
                 {tSidebar("tags")}
               </div>
@@ -313,7 +325,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
 
           {/* Active Deals */}
           <div>
-            <div className="flex items-center gap-2 px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <div className="eyebrow flex items-center gap-2 px-1 text-muted-foreground">
               <DollarSign className="h-3 w-3" />
               {tSidebar("deals")}
             </div>
@@ -357,7 +369,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
 
           {/* Notes */}
           <div>
-            <div className="flex items-center gap-2 px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <div className="eyebrow flex items-center gap-2 px-1 text-muted-foreground">
               <StickyNote className="h-3 w-3" />
               {tSidebar("notes")}
             </div>

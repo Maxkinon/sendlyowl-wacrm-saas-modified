@@ -18,6 +18,10 @@ export const WEBHOOK_SECRET_PREFIX = 'whsec_';
 export const WEBHOOK_PUBLIC_COLUMNS =
   'id, url, events, is_active, last_delivery_at, failure_count, created_at';
 
+/** Columns the dashboard shows (adds the label fields from 079). */
+export const DASHBOARD_WEBHOOK_COLUMNS =
+  'id, name, description, url, events, is_active, last_delivery_at, failure_count, created_at';
+
 export interface ApiWebhookEndpoint {
   id: string;
   url: string;

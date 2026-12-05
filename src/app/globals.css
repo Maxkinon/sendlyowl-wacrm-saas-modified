@@ -7,9 +7,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  /* Fonts are loaded with next/font in app/layout.tsx:
+   *   --font-nunito  → Nunito Sans (UI text)
+   *   --font-jetbrains → JetBrains Mono (numbers, IDs, times, labels) */
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -17,6 +20,7 @@
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
@@ -40,10 +44,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   /* Secondary card surface (tile / hover backgrounds) and the accent
-   * extras the Settings redesign leans on. The raw --primary-* vars
-   * already exist per-accent below; these mappings expose them (and
-   * --card-2) as Tailwind utilities: bg-card-2, bg-primary-soft,
-   * bg-primary-soft-2, hover:bg-primary-hover. */
+   * extras: bg-card-2, bg-primary-soft, bg-primary-soft-2,
+   * hover:bg-primary-hover. */
   --color-card-2: var(--card-2);
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
@@ -52,6 +54,10 @@
   --color-status-warning: var(--status-warning);
   --color-status-serious: var(--status-serious);
   --color-status-critical: var(--status-critical);
+  /* Channel colours (inbox badges, traffic tiles) */
+  --color-channel-whatsapp: var(--channel-whatsapp);
+  --color-channel-instagram: var(--channel-instagram);
+  --color-channel-messenger: var(--channel-messenger);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -59,107 +65,134 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-tile: var(--shadow-tile);
+  --shadow-tile-hover: var(--shadow-tile-hover);
 }
 
 /* ============================================================
  * THEMING — two orthogonal dimensions
  *
  *   1. MODE   (light / dark)  → neutral surfaces. Selected with
- *      `document.documentElement.dataset.mode`. Defaults to dark.
- *   2. ACCENT (violet / …)    → the primary color only. Selected
+ *      `document.documentElement.dataset.mode`. Defaults to light.
+ *   2. ACCENT (terracotta / …) → the primary color only. Selected
  *      with `document.documentElement.dataset.theme`.
  *
  * The two compose: any accent works in either mode. Neutral
  * tokens (background / card / border / muted / sidebar surfaces /
- * neutral charts / radius) live in the MODE blocks below; accent
+ * neutral charts / radius / shadows) live in the MODE blocks; accent
  * tokens (--primary*, --ring, --chart-1, --sidebar-primary*,
  * --sidebar-ring) live in the ACCENT blocks. They set disjoint
  * variables, so cascade order between them doesn't matter.
  *
- * `:root` carries the dark-mode + violet defaults so a visitor
- * renders correctly before JS runs; the boot script in
- * layout.tsx replays the saved mode + accent before first paint.
+ * `:root` carries the light-mode + terracotta defaults so a visitor
+ * renders correctly before JS runs; the boot script in layout.tsx
+ * replays the saved mode + accent before first paint.
  *
- * The three `--primary-*` extras (hover / soft / soft-2) feed
- * hovered primary buttons and tinted-primary surfaces (sidebar
- * active pill, validation badges).
- *
- * Token shapes come straight from the design handoff at
- * project/Color Themes.html — change one, change the other.
+ * Design direction: warm minimalist. Cream and sand surfaces, dark
+ * brown text, an espresso sidebar rail, terracotta accent, and
+ * monospace for numbers, IDs, times and small labels.
  * ============================================================ */
 
 /* ---- MODE: neutral surfaces ---- */
 
 :root,
-html[data-mode="dark"] {
-  --background: oklch(0.13 0.01 260);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0.01 260);
-  --card-2: oklch(0.205 0.01 260);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.18 0.01 260);
-  --popover-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.22 0.01 260);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0.01 260);
-  --muted-foreground: oklch(0.65 0.01 260);
-  --accent: oklch(0.22 0.01 260);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.16 0.01 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0.01 260);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.28 0.01 260);
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-serious: #ec835a;
-  --status-critical: #e05252;
+html[data-mode="light"] {
+  --background: oklch(0.972 0.012 80);        /* cream */
+  --foreground: oklch(0.255 0.025 50);        /* dark brown */
+  --card: oklch(0.993 0.005 80);              /* warm white */
+  --card-2: oklch(0.982 0.009 80);
+  --card-foreground: oklch(0.255 0.025 50);
+  --popover: oklch(0.993 0.005 80);
+  --popover-foreground: oklch(0.255 0.025 50);
+  --secondary: oklch(0.948 0.015 78);         /* sand */
+  --secondary-foreground: oklch(0.3 0.025 50);
+  --muted: oklch(0.948 0.015 78);
+  --muted-foreground: oklch(0.5 0.025 55);
+  --accent: oklch(0.94 0.018 75);
+  --accent-foreground: oklch(0.3 0.025 50);
+  --destructive: oklch(0.55 0.2 28);
+  --border: oklch(0.905 0.016 75);
+  --input: oklch(0.89 0.018 75);
+  --chart-2: oklch(0.74 0.13 72);             /* amber */
+  --chart-3: oklch(0.62 0.07 145);            /* sage */
+  --chart-4: oklch(0.55 0.06 35);             /* clay */
+  --chart-5: oklch(0.83 0.045 80);            /* sand */
+  --radius: 0.75rem;
+  /* Espresso rail, like the reference's dark sidebar */
+  --sidebar: oklch(0.255 0.022 45);
+  --sidebar-foreground: oklch(0.935 0.014 78);
+  --sidebar-muted: oklch(0.7 0.02 65);
+  --sidebar-accent: oklch(0.32 0.026 45);
+  --sidebar-accent-foreground: oklch(0.975 0.01 78);
+  --sidebar-border: oklch(0.33 0.022 45);
+  --status-good: #2f7d4a;
+  --status-warning: #9a6200;
+  --status-serious: #b8532a;
+  --status-critical: #b83a32;
+  --channel-whatsapp: #2f9e5b;
+  --channel-instagram: #c2417a;
+  --channel-messenger: #3d6fd6;
+  --shadow-tile: 0 1px 2px oklch(0.4 0.03 50 / 0.06), 0 1px 1px oklch(0.4 0.03 50 / 0.04);
+  --shadow-tile-hover: 0 4px 14px oklch(0.4 0.03 50 / 0.09), 0 1px 3px oklch(0.4 0.03 50 / 0.06);
 }
 
-html[data-mode="light"] {
-  --background: oklch(0.99 0.002 260);
-  --foreground: oklch(0.21 0.01 260);
-  --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
-  --card-foreground: oklch(0.21 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.01 260);
-  --secondary: oklch(0.967 0.003 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.52 0.015 260);
-  --accent: oklch(0.96 0.004 260);
-  --accent-foreground: oklch(0.25 0.01 260);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
-  --chart-2: oklch(0.6 0.1 260);
-  --chart-3: oklch(0.7 0.06 260);
-  --chart-4: oklch(0.8 0.04 260);
-  --chart-5: oklch(0.87 0.03 260);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
-  --sidebar-foreground: oklch(0.21 0.01 260);
-  --sidebar-accent: oklch(0.96 0.004 260);
-  --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
-  --status-good: #0b7f0b;
-  --status-warning: #946100;
-  --status-serious: #c2532a;
-  --status-critical: #c43232;
+html[data-mode="dark"] {
+  --background: oklch(0.175 0.012 50);        /* espresso */
+  --foreground: oklch(0.945 0.012 78);
+  --card: oklch(0.215 0.014 50);
+  --card-2: oklch(0.24 0.015 50);
+  --card-foreground: oklch(0.945 0.012 78);
+  --popover: oklch(0.215 0.014 50);
+  --popover-foreground: oklch(0.945 0.012 78);
+  --secondary: oklch(0.255 0.015 50);
+  --secondary-foreground: oklch(0.945 0.012 78);
+  --muted: oklch(0.255 0.015 50);
+  --muted-foreground: oklch(0.71 0.02 70);
+  --accent: oklch(0.265 0.016 50);
+  --accent-foreground: oklch(0.945 0.012 78);
+  --destructive: oklch(0.62 0.19 28);
+  --border: oklch(0.3 0.015 50);
+  --input: oklch(0.32 0.016 50);
+  --chart-2: oklch(0.78 0.12 72);
+  --chart-3: oklch(0.68 0.07 145);
+  --chart-4: oklch(0.62 0.06 35);
+  --chart-5: oklch(0.5 0.03 70);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.145 0.012 45);
+  --sidebar-foreground: oklch(0.93 0.012 78);
+  --sidebar-muted: oklch(0.66 0.02 65);
+  --sidebar-accent: oklch(0.22 0.016 45);
+  --sidebar-accent-foreground: oklch(0.975 0.01 78);
+  --sidebar-border: oklch(0.24 0.015 45);
+  --status-good: #4fbf78;
+  --status-warning: #e3a43a;
+  --status-serious: #e07a4f;
+  --status-critical: #e5675d;
+  --channel-whatsapp: #4fbf78;
+  --channel-instagram: #e0679f;
+  --channel-messenger: #6f95ec;
+  --shadow-tile: 0 1px 2px oklch(0 0 0 / 0.25);
+  --shadow-tile-hover: 0 6px 18px oklch(0 0 0 / 0.35);
 }
 
 /* ---- ACCENT: primary color ---- */
 
+/* Terracotta — the Sendly default. L 0.58 keeps white text above
+ * 4.5:1 contrast on primary buttons. */
 :root,
+html[data-theme="terracotta"] {
+  --primary: oklch(0.58 0.15 40);
+  --primary-foreground: oklch(0.985 0.008 75);
+  --primary-hover: oklch(0.53 0.15 40);
+  --primary-soft: oklch(0.58 0.15 40 / 0.11);
+  --primary-soft-2: oklch(0.58 0.15 40 / 0.2);
+  --ring: oklch(0.58 0.15 40);
+  --chart-1: oklch(0.58 0.15 40);
+  --sidebar-primary: oklch(0.68 0.14 45);
+  --sidebar-primary-foreground: oklch(0.2 0.02 45);
+  --sidebar-ring: oklch(0.68 0.14 45);
+}
+
 html[data-theme="violet"] {
   --primary: oklch(0.526 0.247 293);
   --primary-foreground: oklch(0.985 0 0);
@@ -168,9 +201,9 @@ html[data-theme="violet"] {
   --primary-soft-2: oklch(0.526 0.247 293 / 0.2);
   --ring: oklch(0.526 0.247 293);
   --chart-1: oklch(0.526 0.247 293);
-  --sidebar-primary: oklch(0.526 0.247 293);
+  --sidebar-primary: oklch(0.65 0.2 293);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.526 0.247 293);
+  --sidebar-ring: oklch(0.65 0.2 293);
 }
 
 html[data-theme="emerald"] {
@@ -182,9 +215,9 @@ html[data-theme="emerald"] {
   --ring: oklch(0.62 0.16 162);
   --chart-1: oklch(0.62 0.16 162);
   --chart-2: oklch(0.7 0.14 195);
-  --sidebar-primary: oklch(0.62 0.16 162);
+  --sidebar-primary: oklch(0.68 0.15 162);
   --sidebar-primary-foreground: oklch(0.16 0.02 162);
-  --sidebar-ring: oklch(0.62 0.16 162);
+  --sidebar-ring: oklch(0.68 0.15 162);
 }
 
 html[data-theme="cobalt"] {
@@ -196,9 +229,9 @@ html[data-theme="cobalt"] {
   --ring: oklch(0.585 0.2 254);
   --chart-1: oklch(0.585 0.2 254);
   --chart-2: oklch(0.7 0.15 220);
-  --sidebar-primary: oklch(0.585 0.2 254);
+  --sidebar-primary: oklch(0.68 0.17 254);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.585 0.2 254);
+  --sidebar-ring: oklch(0.68 0.17 254);
 }
 
 html[data-theme="amber"] {
@@ -210,9 +243,9 @@ html[data-theme="amber"] {
   --ring: oklch(0.745 0.16 65);
   --chart-1: oklch(0.745 0.16 65);
   --chart-2: oklch(0.7 0.15 35);
-  --sidebar-primary: oklch(0.745 0.16 65);
+  --sidebar-primary: oklch(0.78 0.15 65);
   --sidebar-primary-foreground: oklch(0.18 0.03 65);
-  --sidebar-ring: oklch(0.745 0.16 65);
+  --sidebar-ring: oklch(0.78 0.15 65);
 }
 
 html[data-theme="rose"] {
@@ -224,9 +257,9 @@ html[data-theme="rose"] {
   --ring: oklch(0.645 0.22 16);
   --chart-1: oklch(0.645 0.22 16);
   --chart-2: oklch(0.7 0.18 340);
-  --sidebar-primary: oklch(0.645 0.22 16);
+  --sidebar-primary: oklch(0.7 0.2 16);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.645 0.22 16);
+  --sidebar-ring: oklch(0.7 0.2 16);
 }
 
 @layer base {
@@ -238,8 +271,117 @@ html[data-theme="rose"] {
   }
   .recharts-cartesian-axis-tick-value {
     fill: var(--muted-foreground);
+    font-family: var(--font-mono);
+    font-size: 11px;
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* ============================================================
+ * SHARED DESIGN PRIMITIVES
+ *
+ * Small, composable classes for the warm minimalist look. Pages
+ * combine these with Tailwind utilities; nothing here sets layout
+ * beyond the Bento grid itself.
+ * ============================================================ */
+@layer components {
+  /* Bento grid: 12 columns on desktop, 6 on tablet, 1 on mobile.
+   * Tiles choose their span with .bento-span-* (desktop columns). */
+  .bento {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+  }
+  @media (min-width: 640px) {
+    .bento { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .bento > * { grid-column: span 6 / span 6; }
+    .bento > .bento-span-3,
+    .bento > .bento-span-4 { grid-column: span 3 / span 3; }
+  }
+  @media (min-width: 1024px) {
+    .bento { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .bento > * { grid-column: span 12 / span 12; }
+    .bento > .bento-span-3  { grid-column: span 3 / span 3; }
+    .bento > .bento-span-4  { grid-column: span 4 / span 4; }
+    .bento > .bento-span-5  { grid-column: span 5 / span 5; }
+    .bento > .bento-span-6  { grid-column: span 6 / span 6; }
+    .bento > .bento-span-7  { grid-column: span 7 / span 7; }
+    .bento > .bento-span-8  { grid-column: span 8 / span 8; }
+    .bento > .bento-span-9  { grid-column: span 9 / span 9; }
+    .bento > .bento-row-2   { grid-row: span 2 / span 2; }
+  }
+
+  /* A Bento tile: warm white surface, soft border, quiet shadow. */
+  .tile {
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--card-foreground);
+    box-shadow: var(--shadow-tile);
+    padding: 1.25rem;
+  }
+  .tile-interactive {
+    transition: box-shadow 150ms ease, border-color 150ms ease;
+  }
+  .tile-interactive:hover {
+    box-shadow: var(--shadow-tile-hover);
+    border-color: color-mix(in oklch, var(--primary) 25%, var(--border));
+  }
+
+  /* Monospace accents */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;          /* 11px */
+    line-height: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .kbd {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    padding: 0.0625rem 0.375rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+}
+
+/* Thin, quiet scrollbar (sidebar nav). Shows a 4px thumb only while
+   hovering; no track, so it doesn't eat the rail's width. */
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    scrollbar-gutter: auto;
+  }
+  .scrollbar-thin:hover,
+  .scrollbar-thin:focus-within {
+    scrollbar-color: color-mix(in oklch, var(--sidebar-foreground) 22%, transparent) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+  }
+  .scrollbar-thin:hover::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--sidebar-foreground) 22%, transparent);
   }
 }

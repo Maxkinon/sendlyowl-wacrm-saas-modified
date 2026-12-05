@@ -224,7 +224,8 @@ export async function sendMessageToConversation(
 
   const isMediaKind = (MEDIA_KINDS as readonly string[]).includes(messageType);
 
-  // Conversation + contact, account-scoped.
+  // Conversation + contact, account-scoped. Load session_expires_at for
+  // the 24-hour window check below.
   const { data: conversation, error: convError } = await db
     .from('conversations')
     .select('*, contact:contacts(*)')
@@ -237,6 +238,37 @@ export async function sendMessageToConversation(
   }
 
   const contact = conversation.contact;
+
+  // ══════════════════════════════════════════════════════════════════
+  // 24-Hour WhatsApp Messaging Window Enforcement
+  // ══════════════════════════════════════════════════════════════════
+  // WhatsApp only allows free-form messages (text, media, interactive)
+  // to be sent within 24 hours of the customer's last inbound message.
+  // After that window closes, only approved template messages can be
+  // sent (which re-open the window when the customer replies).
+  //
+  // Template messages bypass this check — they're explicitly designed
+  // to re-engage customers outside the 24h window.
+  //
+  // NULL session_expires_at is treated as "open" (permissive) for
+  // backward compatibility with existing conversations created before
+  // migration 064. They'll be populated on the next inbound message.
+  if (messageType !== 'template') {
+    const sessionExpiresAt = conversation.session_expires_at as string | null;
+
+    if (sessionExpiresAt) {
+      const expiresDate = new Date(sessionExpiresAt);
+      const now = new Date();
+
+      if (expiresDate < now) {
+        throw new SendMessageError(
+          'session_expired',
+          'The 24-hour messaging window has closed. Only template messages can be sent now. The window will reopen when the customer replies.',
+          400
+        );
+      }
+    }
+  }
 
   // A contact is addressable by phone number OR by business-scoped user
   // ID. Meta withholds the phone number for a customer who has adopted

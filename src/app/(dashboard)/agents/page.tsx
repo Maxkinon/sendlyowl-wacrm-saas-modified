@@ -1,5 +1,6 @@
 'use client';
 
+import { PageEyebrow } from "@/components/layout/page-eyebrow";
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Bot, Sparkles, Settings2, BarChart3 } from 'lucide-react';
@@ -42,7 +43,8 @@ export default function AgentsPage() {
     <div>
       <div className="flex items-center gap-2">
         <Bot className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <PageEyebrow group="groupGrow" />
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
           {t('title')}
         </h1>
       </div>

@@ -1,4 +1,11 @@
 "use client";
+import type { FlowTriggerType } from "@/lib/flows/types";
+import {
+  VariableContext,
+  eventPathsOf,
+  groupsForTrigger,
+  useInboundHooks,
+} from "@/components/automations/event-fields";
 
 /**
  * Single source of truth for the flow editor's state.
@@ -62,7 +69,7 @@ import { NODE_META, slugify, type BuilderNode, type NodeType } from "./shared";
 export interface BuilderState {
   name: string;
   description: string;
-  trigger_type: "keyword" | "first_inbound_message" | "manual";
+  trigger_type: FlowTriggerType;
   trigger_config: Record<string, unknown>;
   entry_node_id: string | null;
   status: FlowRow["status"];
@@ -204,6 +211,12 @@ export function defaultConfigFor(type: NodeType): Record<string, unknown> {
       };
     case "set_tag":
       return { mode: "add", tag_id: "", next_node_key: "" };
+    case "send_template":
+      return { template_name: "", language: "", params: [], next_node_key: "" };
+    case "http_request":
+      return { url: "", method: "POST", body_template: "", save_as: "response", next_node_key: "" };
+    case "update_order":
+      return { status: "confirmed", payment_status: "", next_node_key: "" };
     case "handoff":
       return { note: "" };
     case "end":
@@ -570,5 +583,33 @@ export function FlowEditorProvider({
     ],
   );
 
-  return <FlowEditorCtx.Provider value={value}>{children}</FlowEditorCtx.Provider>;
+  return (
+    <FlowEditorCtx.Provider value={value}>
+      <FlowVariables trigger={state.trigger_type} config={state.trigger_config}>
+        {children}
+      </FlowVariables>
+    </FlowEditorCtx.Provider>
+  );
+}
+
+/** Every VariableField in the flow editor offers the trigger's variables. */
+function FlowVariables({
+  trigger,
+  config,
+  children,
+}: {
+  trigger: string;
+  config: Record<string, unknown>;
+  children: React.ReactNode;
+}) {
+  const hooks = useInboundHooks();
+  const value = useMemo(() => {
+    const hookId = config.inbound_webhook_id as string | undefined;
+    const sample =
+      trigger === "webhook_received"
+        ? (hooks ?? []).find((h) => !hookId || h.id === hookId)?.last_payload
+        : undefined;
+    return { groups: groupsForTrigger(trigger), eventPaths: eventPathsOf(sample) };
+  }, [trigger, config, hooks]);
+  return <VariableContext.Provider value={value}>{children}</VariableContext.Provider>;
 }

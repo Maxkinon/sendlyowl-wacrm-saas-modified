@@ -13,6 +13,7 @@ import {
 } from '@/lib/whatsapp/send-message'
 import { isUniqueViolation } from '@/lib/contacts/dedupe'
 import { getT } from '@/lib/i18n/translate'
+import { checkUsageLimit } from '@/lib/billing/usage'
 
 const t = getT('Api')
 
@@ -43,6 +44,25 @@ export async function POST(request: Request) {
     const limit = checkRateLimit(`send:${userId}`, RATE_LIMITS.send)
     if (!limit.success) {
       return rateLimitResponse(limit)
+    }
+
+    // Billing: check messages_sent quota before hitting Meta.
+    // If the org has no subscription we still allow (free tier tracked
+    // by the DB; check_usage_limit returns true when no limit is set).
+    const { data: accRow } = await supabase
+      .from('accounts')
+      .select('organization_id')
+      .eq('id', accountId)
+      .maybeSingle()
+
+    if (accRow?.organization_id) {
+      const withinLimit = await checkUsageLimit(accRow.organization_id, 'messages_sent')
+      if (!withinLimit) {
+        return NextResponse.json(
+          { error: t('send.messageLimitReached') },
+          { status: 429 }
+        )
+      }
     }
 
     const body = await request.json()

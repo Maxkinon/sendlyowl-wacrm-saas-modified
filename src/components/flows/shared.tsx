@@ -28,6 +28,9 @@ import {
   Tag,
   UserPlus,
   Workflow,
+  FileText,
+  Globe,
+  ShoppingBag,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -49,6 +52,9 @@ export type NodeType =
   | 'collect_input'
   | 'condition'
   | 'set_tag'
+  | 'send_template'
+  | 'http_request'
+  | 'update_order'
   | 'handoff'
   | 'end';
 
@@ -100,13 +106,13 @@ export const NODE_META: Record<
   start: {
     slugSeed: 'Start',
     icon: PlayCircle,
-    color: 'text-emerald-400',
+    color: 'text-emerald-600 dark:text-emerald-400',
     category: 'flow',
   },
   send_message: {
     slugSeed: 'Send message',
     icon: MessageCircle,
-    color: 'text-sky-400',
+    color: 'text-sky-600 dark:text-sky-400',
     category: 'messaging',
   },
   send_buttons: {
@@ -145,10 +151,28 @@ export const NODE_META: Record<
     color: 'text-pink-400',
     category: 'logic',
   },
+  send_template: {
+    slugSeed: 'Send template',
+    icon: FileText,
+    color: 'text-primary',
+    category: 'messaging',
+  },
+  http_request: {
+    slugSeed: 'HTTP request',
+    icon: Globe,
+    color: 'text-sky-600 dark:text-sky-400',
+    category: 'logic',
+  },
+  update_order: {
+    slugSeed: 'Update order',
+    icon: ShoppingBag,
+    color: 'text-emerald-600 dark:text-emerald-400',
+    category: 'logic',
+  },
   handoff: {
     slugSeed: 'Handoff to agent',
     icon: UserPlus,
-    color: 'text-amber-400',
+    color: 'text-amber-600 dark:text-amber-400',
     category: 'flow',
   },
   end: {
@@ -195,6 +219,9 @@ const NODE_HUE: Record<NodeType, { l: number; c: number; h: number }> = {
   collect_input: { l: 0.65, c: 0.1, h: 185 }, // teal — capture
   condition: { l: 0.72, c: 0.15, h: 65 }, // amber — a fork in the road
   set_tag: { l: 0.65, c: 0.15, h: 350 }, // pink
+  send_template: { l: 0.6, c: 0.15, h: 40 }, // terracotta — business-initiated
+  http_request: { l: 0.62, c: 0.12, h: 230 }, // steel blue — talks to the outside
+  update_order: { l: 0.6, c: 0.13, h: 150 }, // green — commerce
   handoff: { l: 0.65, c: 0.17, h: 16 }, // rose — hands off
   end: { l: 0.55, c: 0.01, h: 260 }, // neutral grey — terminal
 };
@@ -382,7 +409,9 @@ export function summarizeNode(
       const subjectStr =
         subject === 'tag'
           ? t ? t('hasTag', { tag: truncate(subjectKey, 24) }) : `has tag ${truncate(subjectKey, 24)}`
-          : `${subject}.${subjectKey}`;
+          : cfg.subject === 'field'
+            ? subjectKey
+            : `${subject}.${subjectKey}`;
       const op =
         cfg.operator === 'equals'
           ? '=='
@@ -392,10 +421,14 @@ export function summarizeNode(
               ? t ? t('opExists') : 'exists'
               : cfg.operator === 'absent'
                 ? t ? t('opMissing') : 'missing'
-                : '';
+                : cfg.operator === 'greater_than'
+                  ? '>'
+                  : cfg.operator === 'less_than'
+                    ? '<'
+                    : '';
       const value = typeof cfg.value === 'string' ? cfg.value : '';
       const valStr =
-        (cfg.operator === 'equals' || cfg.operator === 'contains') && value
+        (cfg.operator === 'equals' || cfg.operator === 'contains' || cfg.operator === 'greater_than' || cfg.operator === 'less_than') && value
           ? ` "${truncate(value, 20)}"`
           : '';
       return subject === 'tag' ? subjectStr : `${subjectStr} ${op}${valStr}`;
@@ -409,6 +442,18 @@ export function summarizeNode(
       return tagId
         ? t ? t('tagPicked', { mode, tag: tagId.slice(0, 8) }) : `${mode} tag ${tagId.slice(0, 8)}…`
         : t ? t('tagNone', { mode }) : `${mode} tag (none picked)`;
+    }
+    case 'send_template': {
+      const name = typeof cfg.template_name === 'string' ? cfg.template_name : '';
+      return name ? truncate(name) : null;
+    }
+    case 'http_request': {
+      const url = typeof cfg.url === 'string' ? cfg.url : '';
+      return url ? `${cfg.method === 'GET' ? 'GET' : 'POST'} ${truncate(url, 34)}` : null;
+    }
+    case 'update_order': {
+      const parts = [cfg.status, cfg.payment_status].filter((v) => typeof v === 'string' && v);
+      return parts.length ? parts.join(' · ') : null;
     }
     case 'handoff': {
       const note = typeof cfg.note === 'string' ? cfg.note : '';

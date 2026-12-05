@@ -32,6 +32,11 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
+import {
+  isCoexistenceWebhookField,
+  handleSmbAppStateSync,
+  handleSmbMessageEchoes,
+} from '@/lib/whatsapp/coexistence-webhook'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -250,11 +255,47 @@ export async function POST(request: Request) {
   }
   const signature = request.headers.get('x-hub-signature-256')
 
-  if (!verifyMetaWebhookSignature(rawBody, signature)) {
+  // Step 1: Try global META_APP_SECRET first (fast path, no DB hit).
+  // This handles single-app deployments and tenants without per-tenant secrets.
+  let signatureValid = verifyMetaWebhookSignature(rawBody, signature)
+
+  // Step 2: If global secret failed, try per-tenant app_secret lookup.
+  // Parse the body to extract phone_number_id, look up the tenant's
+  // app_secret, and retry verification. This is the multi-app path.
+  if (!signatureValid) {
+    try {
+      const body = JSON.parse(rawBody)
+      const phoneNumberId = body.entry?.[0]?.changes?.[0]?.value?.metadata?.phone_number_id
+      
+      if (phoneNumberId) {
+        // Look up the tenant's app_secret
+        const { data } = await supabaseAdmin()
+          .from('whatsapp_config')
+          .select('app_secret')
+          .eq('phone_number_id', phoneNumberId)
+          .maybeSingle()
+
+        if (data?.app_secret) {
+          // Decrypt the per-tenant app_secret and retry signature verification
+          try {
+            const decryptedAppSecret = decrypt(data.app_secret)
+            signatureValid = verifyMetaWebhookSignature(rawBody, signature, decryptedAppSecret)
+          } catch (err) {
+            console.warn('[webhook] failed to decrypt per-tenant app_secret:', err)
+          }
+        }
+      }
+    } catch (err) {
+      // If we can't parse JSON or look up the secret, fall through to rejection below
+      console.warn('[webhook] failed per-tenant secret lookup:', err)
+    }
+  }
+
+  if (!signatureValid) {
     // 401 (not 200) — we want Meta's delivery dashboard to show failures
     // loudly if a misconfiguration causes signatures to stop matching,
     // rather than silently eating events.
-    console.warn('[webhook] rejected request with invalid signature')
+    console.warn('[webhook] rejected request with invalid signature (tried global and per-tenant secrets)')
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
   }
 
@@ -339,6 +380,18 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
           },
           supabaseAdmin(),
         )
+        continue
+      }
+
+      // Coexistence-specific fields: Business App heartbeat and echoes.
+      // These only arrive for numbers registered in coexistence mode.
+      if (isCoexistenceWebhookField(change.field)) {
+        const val = change.value as Record<string, unknown>
+        if (change.field === 'smb_app_state_sync') {
+          await handleSmbAppStateSync(val, supabaseAdmin())
+        } else if (change.field === 'smb_message_echoes') {
+          await handleSmbMessageEchoes(val, supabaseAdmin())
+        }
         continue
       }
 

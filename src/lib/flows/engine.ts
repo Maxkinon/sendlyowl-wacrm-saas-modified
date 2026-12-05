@@ -43,6 +43,17 @@ import { decideFallback, resolveFallbackPolicy } from "./fallback";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
+import { engineSendTemplate } from "@/lib/automations/meta-send";
+import {
+  interpolateVariables,
+  resolveVariable,
+  stringifyValue,
+  type VariableScope,
+} from "@/lib/automations/variables";
+import { ensureConversation } from "@/lib/conversations/ensure";
+import { isDeliverableUrl } from "@/lib/webhooks/ssrf";
+import { orderUpdated } from "@/lib/events/business";
+import { loadOrder } from "@/lib/commerce/orders";
 import {
   type CollectInputNodeConfig,
   type ConditionNodeConfig,
@@ -58,6 +69,11 @@ import {
   type SendMessageNodeConfig,
   type SetTagNodeConfig,
   type StartNodeConfig,
+  type SendTemplateNodeConfig,
+  type HttpRequestNodeConfig,
+  type UpdateOrderNodeConfig,
+  type EventTriggerConfig,
+  type FlowEventTrigger,
   type KeywordTriggerConfig,
   AUTO_ADVANCING_NODE_TYPES,
   MAX_NODES_PER_ADVANCE,
@@ -211,6 +227,16 @@ export function evaluateConditionPredicate(args: {
     case "contains":
       if (args.subjectValue === undefined) return false;
       return args.subjectValue.includes(args.configValue ?? "");
+    case "greater_than":
+    case "less_than": {
+      if (args.subjectValue === undefined) return false;
+      const a = Number(args.subjectValue.replace(/[^0-9.-]/g, ""));
+      const b = Number(args.configValue ?? "");
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+      return args.operator === "greater_than" ? a > b : a < b;
+    }
+    default:
+      return false;
   }
 }
 
@@ -534,7 +560,10 @@ async function evaluateConditionNode(
   cfg: ConditionNodeConfig,
 ): Promise<boolean> {
   let subjectValue: string | undefined;
-  if (cfg.subject === "var") {
+  if (cfg.subject === "field") {
+    const v = stringifyValue(resolveVariable(scopeOfRun(run), cfg.subject_key.replace(/^\{\{\s*|\s*\}\}$/g, "")));
+    subjectValue = v === "" ? undefined : v;
+  } else if (cfg.subject === "var") {
     const v = run.vars[cfg.subject_key];
     subjectValue = typeof v === "string" ? v : v === undefined ? undefined : String(v);
   } else if (cfg.subject === "tag") {
@@ -575,12 +604,43 @@ async function evaluateConditionNode(
  * ("Thanks {{vars.name}}, what's your email?"). Missing vars render as
  * empty string — the same behavior as the automations engine.
  */
+/** Event data an event-started run carries in vars.__scope. */
+interface RunScope {
+  event?: unknown;
+  order?: Record<string, unknown> | null;
+  booking?: Record<string, unknown> | null;
+  ticket?: Record<string, unknown> | null;
+  contact?: Record<string, unknown> | null;
+  order_id?: string | null;
+}
+
+function runScope(vars: Record<string, unknown>): RunScope {
+  return ((vars ?? {}).__scope as RunScope | undefined) ?? {};
+}
+
+function scopeFromVars(vars: Record<string, unknown>): VariableScope {
+  const sc = runScope(vars);
+  return {
+    vars,
+    event: sc.event,
+    order: sc.order ?? null,
+    booking: sc.booking ?? null,
+    ticket: sc.ticket ?? null,
+    contact: sc.contact ?? null,
+  };
+}
+
+function scopeOfRun(run: FlowRunRow): VariableScope {
+  return scopeFromVars(run.vars);
+}
+
+/**
+ * `{{vars.foo}}` plus the shared variables ({{contact.name}},
+ * {{event.amount}}, {{order.number}} …). Missing values render as "".
+ */
 function interpolateVars(template: string, vars: Record<string, unknown>): string {
   if (!template) return "";
-  return template.replace(/\{\{vars\.([a-zA-Z0-9_]+)\}\}/g, (_, key) => {
-    const v = vars[key];
-    return v === undefined || v === null ? "" : String(v);
-  });
+  return interpolateVariables(template, scopeFromVars(vars));
 }
 
 /**
@@ -814,6 +874,113 @@ async function advanceFromNodeKey(
       currentKey = cfg.next_node_key;
       continue;
     }
+    if (node.node_type === "send_template") {
+      const cfg = node.config as unknown as SendTemplateNodeConfig;
+      try {
+        const params = (cfg.params ?? []).map((p) => interpolateVars(String(p ?? ""), run.vars));
+        const { whatsapp_message_id } = await engineSendTemplate({
+          accountId: run.account_id,
+          userId: run.user_id,
+          conversationId: run.conversation_id!,
+          contactId: run.contact_id!,
+          templateName: cfg.template_name,
+          language: cfg.language,
+          params,
+        });
+        await logEvent(db, run.id, "message_sent", node.node_key, {
+          node_type: "send_template",
+          template: cfg.template_name,
+          whatsapp_message_id,
+        });
+      } catch (err) {
+        await logEvent(db, run.id, "error", node.node_key, {
+          reason: "send_template_failed",
+          detail: err instanceof Error ? err.message : String(err),
+        });
+        await endRun(db, run.id, "failed", "send_template_failed");
+        return { outcome: "completed" };
+      }
+      currentKey = cfg.next_node_key;
+      continue;
+    }
+
+    if (node.node_type === "http_request") {
+      const cfg = node.config as unknown as HttpRequestNodeConfig;
+      const url = interpolateVars(cfg.url ?? "", run.vars);
+      try {
+        if (!(await isDeliverableUrl(url))) throw new Error("URL is private or unreachable");
+        const method = cfg.method === "GET" ? "GET" : "POST";
+        const headers: Record<string, string> = {};
+        for (const [k, v] of Object.entries(cfg.headers ?? {})) headers[k] = interpolateVars(String(v), run.vars);
+        let body: string | undefined;
+        if (method === "POST") {
+          const sc = runScope(run.vars);
+          body = cfg.body_template
+            ? interpolateVars(cfg.body_template, run.vars)
+            : JSON.stringify({ contact: sc.contact, event: sc.event, order: sc.order, booking: sc.booking, vars: run.vars });
+          if (!Object.keys(headers).some((h) => h.toLowerCase() === "content-type")) {
+            headers["Content-Type"] = "application/json";
+          }
+        }
+        const res = await fetch(url, { method, headers, body, redirect: "manual", signal: AbortSignal.timeout(8000) });
+        const text = await res.text().catch(() => "");
+        if (cfg.save_as) {
+          let parsed: unknown = text.slice(0, 5000);
+          try {
+            parsed = JSON.parse(text);
+          } catch {
+            /* keep text */
+          }
+          const newVars = { ...run.vars, [cfg.save_as]: parsed, [`${cfg.save_as}_status`]: res.status };
+          await db.from("flow_runs").update({ vars: newVars }).eq("id", run.id);
+          run.vars = newVars;
+        }
+        await logEvent(db, run.id, "node_entered", node.node_key, {
+          node_type: "http_request",
+          status: res.status,
+        });
+      } catch (err) {
+        // Non-fatal: record and continue, like set_tag.
+        await logEvent(db, run.id, "error", node.node_key, {
+          reason: "http_request_failed",
+          detail: err instanceof Error ? err.message : String(err),
+        });
+      }
+      currentKey = cfg.next_node_key;
+      continue;
+    }
+
+    if (node.node_type === "update_order") {
+      const cfg = node.config as unknown as UpdateOrderNodeConfig;
+      const orderId = runScope(run.vars).order_id;
+      try {
+        if (!orderId) throw new Error("This run was not started by an order");
+        const before = await loadOrder(db, run.account_id, orderId);
+        if (!before) throw new Error("Order not found");
+        const updates: Record<string, unknown> = {};
+        if (cfg.status) updates.status = cfg.status;
+        if (cfg.payment_status) updates.payment_status = cfg.payment_status;
+        if (Object.keys(updates).length) {
+          const { error } = await db
+            .from("orders")
+            .update(updates)
+            .eq("id", orderId)
+            .eq("account_id", run.account_id);
+          if (error) throw new Error(error.message);
+          const after = await loadOrder(db, run.account_id, orderId);
+          if (after) orderUpdated(run.account_id, before, after);
+        }
+        await logEvent(db, run.id, "node_entered", node.node_key, { node_type: "update_order", ...updates });
+      } catch (err) {
+        await logEvent(db, run.id, "error", node.node_key, {
+          reason: "update_order_failed",
+          detail: err instanceof Error ? err.message : String(err),
+        });
+      }
+      currentKey = cfg.next_node_key;
+      continue;
+    }
+
     if (node.node_type === "send_buttons") {
       // Same failure contract as send_message / send_media /
       // collect_input above: log + fail the run. Previously an
@@ -1318,4 +1485,105 @@ async function startNewRun(
     flow_run_id: run.id,
     outcome: outcome.outcome === "advanced" ? "started" : outcome.outcome,
   };
+}
+
+// ============================================================
+// Event-started runs (webhook received, order created …)
+// ============================================================
+
+export interface FlowEventInput {
+  accountId: string;
+  trigger: FlowEventTrigger;
+  contactId: string | null;
+  inboundWebhookId?: string;
+  toStatus?: string;
+  scope: RunScope;
+}
+
+function eventTriggerMatches(flow: FlowRow, input: FlowEventInput): boolean {
+  const cfg = (flow.trigger_config ?? {}) as EventTriggerConfig;
+  if (flow.trigger_type === "webhook_received") {
+    return !cfg.inbound_webhook_id || cfg.inbound_webhook_id === input.inboundWebhookId;
+  }
+  if (
+    flow.trigger_type === "order_status_changed" ||
+    flow.trigger_type === "payment_status_changed" ||
+    flow.trigger_type === "booking_status_changed"
+  ) {
+    return !cfg.to_status || cfg.to_status === input.toStatus;
+  }
+  return true;
+}
+
+/**
+ * Start every active flow whose trigger matches a business event.
+ * An event flow replaces the contact's current run (one active run
+ * per contact), because the event is newer than whatever the customer
+ * was doing. Never throws.
+ */
+export async function startFlowsForEvent(input: FlowEventInput): Promise<void> {
+  try {
+    if (!input.contactId) return;
+    const db = supabaseAdmin();
+    const { data: flows, error } = await db
+      .from("flows")
+      .select("*")
+      .eq("account_id", input.accountId)
+      .eq("status", "active")
+      .eq("trigger_type", input.trigger);
+    if (error || !flows?.length) return;
+    const matching = (flows as FlowRow[]).filter((f) => f.entry_node_id && eventTriggerMatches(f, input));
+    if (!matching.length) return;
+
+    const { data: contact } = await db
+      .from("contacts")
+      .select("id, name, phone, email, company")
+      .eq("id", input.contactId)
+      .eq("account_id", input.accountId)
+      .maybeSingle();
+    if (!contact) return;
+    const scope: RunScope = {
+      ...input.scope,
+      contact: { ...contact, phone: contact.phone ? `+${String(contact.phone).replace(/^\+/, "")}` : "" },
+    };
+
+    // First matching flow only: a contact can be in one run at a time.
+    const flow = matching[0];
+    const conversationId = await ensureConversation(db, input.accountId, flow.user_id, input.contactId);
+    await db
+      .from("flow_runs")
+      .update({ status: "cancelled", ended_at: new Date().toISOString(), end_reason: "superseded_by_event" })
+      .eq("account_id", input.accountId)
+      .eq("contact_id", input.contactId)
+      .eq("status", "active");
+
+    const { data: inserted, error: insErr } = await db
+      .from("flow_runs")
+      .insert({
+        flow_id: flow.id,
+        account_id: flow.account_id,
+        user_id: flow.user_id,
+        contact_id: input.contactId,
+        conversation_id: conversationId,
+        status: "active",
+        current_node_key: flow.entry_node_id,
+        vars: { __scope: scope },
+      })
+      .select("*")
+      .maybeSingle();
+    if (insErr || !inserted) {
+      console.error("[flows] event run insert failed:", insErr?.message);
+      return;
+    }
+    const run = inserted as FlowRunRow;
+    await logEvent(db, run.id, "started", flow.entry_node_id, {
+      flow_id: flow.id,
+      trigger_type: flow.trigger_type,
+    });
+    await db.rpc("increment_flow_execution_count", { p_flow_id: flow.id });
+    const nodes = await loadAllNodes(db, flow.id);
+    await advanceFromNodeKey(db, run, flow.entry_node_id!, nodes);
+  } catch (err) {
+    console.error("[flows] startFlowsForEvent failed:", err);
+  }
 }

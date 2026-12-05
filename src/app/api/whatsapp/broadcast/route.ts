@@ -1,15 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
-import { sendTemplateMessage } from '@/lib/whatsapp/meta-api'
-import { decrypt } from '@/lib/whatsapp/encryption'
-import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder'
-import { resolveTemplateRow } from '@/lib/whatsapp/template-body'
-import {
-  sanitizePhoneForMeta,
-  isValidE164,
-  phoneVariants,
-  isRecipientNotAllowedError,
-} from '@/lib/whatsapp/phone-utils'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
+import { enqueueBroadcastJobs } from '@/lib/whatsapp/broadcast-queue'
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -19,20 +11,15 @@ import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
 
-interface BroadcastResult {
-  phone: string
-  status: 'sent' | 'failed'
-  whatsapp_message_id?: string
-  error?: string
-}
-
 /**
  * Two input shapes are accepted:
  *
  *   NEW (preferred — supports per-recipient variable substitution):
  *     {
  *       recipients: Array<{ phone: string; params: string[] }>,
- *       template_name, template_language
+ *       template_name, template_language,
+ *       name?,               // optional campaign name
+ *       scheduled_at?        // ISO8601 — defer delivery until this time
  *     }
  *
  *   LEGACY (all phones receive the same params — kept so existing
@@ -43,43 +30,18 @@ interface BroadcastResult {
  *       template_name, template_language
  *     }
  *
- * Previous implementation only supported the legacy shape, and the
- * sending hook was forced to ship every batch with `templateParams[0]`
- * — meaning every recipient got contact-0's personalization. The new
- * shape is what actually fixes that.
+ * Returns 202 Accepted immediately. Actual delivery is handled
+ * asynchronously by the broadcast cron worker.
  */
 interface NewRecipient {
   phone: string
-  /** Body variable values, one per {{N}}. Legacy field. */
   params?: string[]
-  /**
-   * Structured per-send values (header text variable, media URL
-   * override, URL/COPY_CODE button values). When set, takes
-   * precedence over `params` for the body too — see
-   * sendTemplateMessage for the merge rules.
-   */
-  messageParams?: SendTimeParams
 }
 
 export async function POST(request: Request) {
   try {
-    // Requires the 'agent' role — `canSendMessages` in lib/auth/roles is
-    // explicit that running broadcasts is a write operation and that
-    // viewers are read-only.
-    //
-    // This endpoint writes NOTHING to the database: it reads the config
-    // and template, then calls Meta directly. So unlike the rest of the
-    // app there was no RLS policy backstopping a missing role check —
-    // resolving `account_id` straight off the profile (which only needs
-    // 'viewer') was the ONLY gate, and it let a viewer blast a template
-    // to arbitrary phone numbers from the account's WhatsApp number.
-    // Nothing about that is recoverable after the fact, so the check has
-    // to happen here.
     const { supabase, accountId, userId } = await requireRole('agent')
 
-    // Per-user broadcast budget. Note: this limits how often a user
-    // can *start* a campaign, not how many messages go out inside
-    // one — the fan-out loop below runs without additional gating.
     const limit = checkRateLimit(`broadcast:${userId}`, RATE_LIMITS.broadcast)
     if (!limit.success) {
       return rateLimitResponse(limit)
@@ -92,26 +54,20 @@ export async function POST(request: Request) {
       template_name,
       template_language,
       template_params,
+      name: broadcastName,
+      scheduled_at,
     } = body
 
-    // Normalize to a list of {phone, params} regardless of shape.
+    // Normalize to a list of {phone, params} regardless of input shape.
     let recipients: NewRecipient[]
     if (Array.isArray(newRecipients) && newRecipients.length > 0) {
       recipients = newRecipients
     } else if (Array.isArray(phone_numbers) && phone_numbers.length > 0) {
-      const shared: string[] = Array.isArray(template_params)
-        ? template_params
-        : []
-      recipients = phone_numbers.map((phone: string) => ({
-        phone,
-        params: shared,
-      }))
+      const shared: string[] = Array.isArray(template_params) ? template_params : []
+      recipients = phone_numbers.map((phone: string) => ({ phone, params: shared }))
     } else {
       return NextResponse.json(
-        {
-          error:
-            t('broadcast.recipientsRequired'),
-        },
+        { error: t('broadcast.recipientsRequired') },
         { status: 400 }
       )
     }
@@ -123,127 +79,91 @@ export async function POST(request: Request) {
       )
     }
 
+    // Validate WhatsApp is configured before creating the broadcast row.
     const { data: config, error: configError } = await supabase
       .from('whatsapp_config')
-      .select('*')
+      .select('id, phone_number_id')
       .eq('account_id', accountId)
       .single()
 
     if (configError || !config) {
       return NextResponse.json(
-        {
-          error:
-            t('common.whatsappNotConfiguredSetup'),
-        },
+        { error: t('common.whatsappNotConfiguredSetup') },
         { status: 400 }
       )
     }
 
-    const accessToken = decrypt(config.access_token)
+    // Determine when jobs should run
+    const runAt = scheduled_at
+      ? new Date(scheduled_at as string)
+      : new Date()
 
-    // Load the template row once so sendTemplateMessage can build
-    // header + button components on each iteration. Loading inside
-    // the loop would N+1 against Supabase for every recipient.
-    // Guard against a malformed local row crashing every send in
-    // the loop with the same opaque TypeError — fail loudly once.
-    const resolvedTemplate = await resolveTemplateRow(
-      supabase,
-      accountId,
-      template_name,
-      template_language,
+    // Create the broadcast row + recipient rows atomically via RPC.
+    // The existing create_broadcast_with_recipients RPC handles this.
+    const recipientPayload = recipients.map((r) => ({
+      phone:  r.phone,
+      params: r.params ?? [],
+    }))
+
+    const { data: broadcastRow, error: bcErr } = await supabase.rpc(
+      'create_broadcast_with_recipients',
+      {
+        p_account_id:       accountId,
+        p_user_id:          userId,
+        p_template_name:    template_name,
+        p_template_language: template_language ?? 'en',
+        p_name:             broadcastName ?? null,
+        p_recipients:       recipientPayload,
+      }
     )
-    if (resolvedTemplate.malformed) {
+
+    if (bcErr || !broadcastRow) {
+      console.error('[broadcast] create_broadcast_with_recipients error:', bcErr)
       return NextResponse.json(
-        {
-          error:
-            t('broadcast.templateMalformed'),
-        },
-        { status: 500 },
+        { error: t('broadcast.createFailed') },
+        { status: 500 }
       )
     }
-    const templateRow = resolvedTemplate.row
 
-    const results: BroadcastResult[] = []
-    let sentCount = 0
-    let failedCount = 0
+    const broadcastId = (broadcastRow as { id?: string }).id ?? (broadcastRow as string)
 
-    for (const recipient of recipients) {
-      const sanitized = sanitizePhoneForMeta(recipient.phone)
+    // Fetch the created recipient IDs to enqueue
+    const admin = supabaseAdmin()
+    const { data: recipientRows, error: recipErr } = await admin
+      .from('broadcast_recipients')
+      .select('id')
+      .eq('broadcast_id', broadcastId)
+      .eq('status', 'pending')
 
-      if (!isValidE164(sanitized)) {
-        results.push({
-          phone: recipient.phone,
-          status: 'failed',
-          error: t('broadcast.invalidPhoneFormat'),
-        })
-        failedCount++
-        continue
-      }
-
-      // Retry with phone variants on "not in allowed list" so numbers
-      // that differ only in a trunk-prefix 0 still reach recipients.
-      const variants = phoneVariants(sanitized)
-      let sentMessageId: string | null = null
-      let lastError: string | null = null
-
-      for (const variant of variants) {
-        try {
-          const result = await sendTemplateMessage({
-            phoneNumberId: config.phone_number_id,
-            accessToken,
-            to: variant,
-            templateName: template_name,
-            language: resolvedTemplate.language,
-            template: templateRow ?? undefined,
-            messageParams: recipient.messageParams,
-            params: recipient.params ?? [],
-          })
-          sentMessageId = result.messageId
-          lastError = null
-          break
-        } catch (error) {
-          const errorMessage =
-            error instanceof Error ? error.message : t('common.unknownError')
-          if (!isRecipientNotAllowedError(errorMessage)) {
-            lastError = errorMessage
-            break
-          }
-          lastError = errorMessage
-          // retry with next variant
-        }
-      }
-
-      if (sentMessageId) {
-        results.push({
-          phone: recipient.phone,
-          status: 'sent',
-          whatsapp_message_id: sentMessageId,
-        })
-        sentCount++
-      } else {
-        console.error(
-          `Failed to send broadcast to ${recipient.phone}:`,
-          lastError
-        )
-        results.push({
-          phone: recipient.phone,
-          status: 'failed',
-          error: lastError || t('common.unknownError'),
-        })
-        failedCount++
-      }
+    if (recipErr) {
+      console.error('[broadcast] failed to fetch recipient IDs:', recipErr.message)
+      return NextResponse.json(
+        { error: t('broadcast.createFailed') },
+        { status: 500 }
+      )
     }
 
+    const recipientIds = (recipientRows ?? []).map((r: { id: string }) => r.id)
+
+    // Enqueue jobs — one job per BROADCAST_JOB_BATCH_SIZE recipients
+    const jobIds = await enqueueBroadcastJobs(
+      admin,
+      accountId,
+      broadcastId,
+      recipientIds,
+      runAt
+    )
+
     return NextResponse.json({
-      success: true,
-      total: recipients.length,
-      sent: sentCount,
-      failed: failedCount,
-      results,
-    })
+      success:      true,
+      broadcast_id: broadcastId,
+      total:        recipients.length,
+      jobs:         jobIds.length,
+      scheduled_at: runAt.toISOString(),
+      message:      t('broadcast.queued'),
+    }, { status: 202 })
+
   } catch (error) {
-    // requireRole throws Unauthorized/Forbidden; toErrorResponse maps
-    // those to 401/403 and collapses anything else to a generic 500.
     console.error('Error in WhatsApp broadcast POST:', error)
     return toErrorResponse(error)
   }

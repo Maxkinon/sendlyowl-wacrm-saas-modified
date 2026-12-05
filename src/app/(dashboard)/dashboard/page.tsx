@@ -12,8 +12,10 @@ import { loadActivity } from '@/lib/dashboard/queries'
 import type { ActivityItem } from '@/lib/dashboard/types'
 import {
   browserTimeZone,
+  loadExtras,
   loadOverview,
   needsSetup,
+  type DashboardExtras,
   parseOverviewRange,
   type DashboardOverview,
   type OverviewRange,
@@ -21,6 +23,7 @@ import {
 import { derivePresence } from '@/lib/presence'
 
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
+import { AnalyticsTile, TicketsTile, TrafficTile } from '@/components/dashboard/bento-tiles'
 import { AttentionRow } from '@/components/dashboard/attention-row'
 import { CampaignsCard } from '@/components/dashboard/campaigns-card'
 import { KpiRow } from '@/components/dashboard/kpi-row'
@@ -50,6 +53,7 @@ function DashboardPageInner() {
   const { defaultCurrency, profile } = useAuth()
 
   const [overview, setOverview] = useState<DashboardOverview | null>(null)
+  const [extras, setExtras] = useState<DashboardExtras | null>(null)
   const [failed, setFailed] = useState(false)
   const [activity, setActivity] = useState<ActivityItem[] | null>(null)
   const [activityLoading, setActivityLoading] = useState(true)
@@ -59,7 +63,16 @@ function DashboardPageInner() {
 
   const refresh = useCallback((days: OverviewRange) => {
     const request = ++requestRef.current
-    loadOverview(createClient(), days, browserTimeZone())
+    const db = createClient()
+    const tz = browserTimeZone()
+    // Extras (tickets, channel traffic) are secondary: a failure here
+    // leaves those tiles loading instead of failing the whole page.
+    loadExtras(db, days, tz)
+      .then((data) => {
+        if (request === requestRef.current) setExtras(data)
+      })
+      .catch((err) => console.error('[dashboard] extras failed:', err))
+    loadOverview(db, days, tz)
       .then((data) => {
         if (request !== requestRef.current) return
         setOverview(data)
@@ -121,6 +134,7 @@ function DashboardPageInner() {
   )
 
   const data = overview?.days === range ? overview : null
+  const extrasData = extras?.days === range ? extras : null
 
   const onlineCount = useMemo(
     () =>
@@ -156,17 +170,31 @@ function DashboardPageInner() {
       ) : (
         <>
           <AttentionRow data={data} now={now} onlineCount={onlineCount} />
-          <KpiRow data={data} currency={defaultCurrency} />
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <MessageVolumeCard data={data} />
-            <ReplyQueueCard data={data} now={now} />
-          </div>
+          <div className="bento">
+            <AnalyticsTile data={data} className="bento-span-8" />
+            <TicketsTile extras={extrasData} className="bento-span-4" />
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-            <PipelineCard data={data} currency={defaultCurrency} />
-            <TeamCard data={data} now={now} />
-            <div className="lg:col-span-2 2xl:col-span-1">
+            <div className="min-w-0">
+              <KpiRow data={data} currency={defaultCurrency} />
+            </div>
+
+            <div className="bento-span-8 min-w-0 *:h-full">
+              <MessageVolumeCard data={data} />
+            </div>
+            <TrafficTile extras={extrasData} className="bento-span-4" />
+
+            <div className="bento-span-7 min-w-0 *:h-full">
+              <ReplyQueueCard data={data} now={now} />
+            </div>
+            <div className="bento-span-5 min-w-0 *:h-full">
+              <TeamCard data={data} now={now} />
+            </div>
+
+            <div className="bento-span-6 min-w-0 *:h-full">
+              <PipelineCard data={data} currency={defaultCurrency} />
+            </div>
+            <div className="bento-span-6 min-w-0 *:h-full">
               <CampaignsCard data={data} />
             </div>
           </div>

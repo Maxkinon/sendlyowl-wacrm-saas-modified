@@ -135,6 +135,14 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
       ) {
         issues.push({ path: `${path}.value`, message: t('conditionValueRequired') })
       }
+      if (
+        c.subject === 'field' &&
+        c.operator !== 'is_set' &&
+        c.operator !== 'is_empty' &&
+        !nonEmpty(c.value)
+      ) {
+        issues.push({ path: `${path}.value`, message: t('conditionValueRequired') })
+      }
       if (c.subject === 'time_of_day' && c.timezone !== undefined && !isValidTimeZone(c.timezone)) {
         issues.push({ path: `${path}.timezone`, message: t('conditionTimezoneInvalid') })
       }

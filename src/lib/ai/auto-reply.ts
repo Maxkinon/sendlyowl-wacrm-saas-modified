@@ -2,6 +2,7 @@ import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { buildConversationContext } from './context'
 import { retrieveKnowledge } from './knowledge'
+import { retrieveProductContext } from './product-context'
 import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
@@ -130,10 +131,20 @@ export async function dispatchInboundToAiReply(
       latestUserMessage(messages),
     )
 
+    // Product catalog — lets the AI answer price / stock questions
+    // from the live catalog instead of guessing (best-effort).
+    const products = await retrieveProductContext(
+      db,
+      accountId,
+      config,
+      latestUserMessage(messages),
+    )
+
     const systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
       mode: 'auto_reply',
       knowledge,
+      products,
     })
 
     const { text, handoff, usage } = await generateReply({

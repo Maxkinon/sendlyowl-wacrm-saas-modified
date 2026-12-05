@@ -30,6 +30,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from '@/components/ui/accordion';
+import { EmbeddedSignupButton } from './embedded-signup-button';
 import type { WhatsAppConfig as WhatsAppConfigType } from '@/types';
 
 const MASKED_TOKEN = '••••••••••••••••';
@@ -60,6 +61,8 @@ type WabaSubscription = {
   error?: string;
 };
 
+type ConnectionMode = 'standard' | 'embedded' | 'coexistence';
+
 export function WhatsAppConfig() {
   const t = useTranslations('Settings.whatsapp');
   const supabase = createClient();
@@ -75,6 +78,10 @@ export function WhatsAppConfig() {
     profileLoading,
     canEditSettings,
   } = useAuth();
+
+  // Connection mode selection (standard vs coexistence)
+  const [selectedMode, setSelectedMode] = useState<ConnectionMode | null>(null);
+  const [showModeSelector, setShowModeSelector] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -101,9 +108,11 @@ export function WhatsAppConfig() {
   const [phoneNumberId, setPhoneNumberId] = useState('');
   const [wabaId, setWabaId] = useState('');
   const [accessToken, setAccessToken] = useState('');
+  const [appSecret, setAppSecret] = useState('');
   const [verifyToken, setVerifyToken] = useState('');
   const [pin, setPin] = useState('');
   const [tokenEdited, setTokenEdited] = useState(false);
+  const [appSecretEdited, setAppSecretEdited] = useState(false);
   const [verifyEdited, setVerifyEdited] = useState(false);
 
   // Inbound-media mirror (issue #466). Unlike everything else on this
@@ -167,6 +176,8 @@ export function WhatsAppConfig() {
         // Same treatment as the access token: the row carries the encrypted
         // value, which is enough to know one exists. Show a mask instead of
         // an empty box so nobody concludes the token was never saved.
+        setAppSecret(data.app_secret ? MASKED_TOKEN : '');
+        setAppSecretEdited(false);
         setVerifyToken(data.verify_token ? MASKED_TOKEN : '');
         setVerifyEdited(false);
         setPin('');
@@ -179,11 +190,15 @@ export function WhatsAppConfig() {
         setPhoneNumberId('');
         setWabaId('');
         setAccessToken('');
+        setAppSecret('');
+        setAppSecretEdited(false);
         setVerifyToken('');
         setPin('');
         setTokenEdited(false);
         setVerifyEdited(false);
         setMirrorMedia(true);
+        // No existing config — show the mode selection screen
+        setShowModeSelector(true);
       }
       // Clear any stale probe result when reloading the row.
       setRegistrationProbe(null);
@@ -294,6 +309,7 @@ export function WhatsAppConfig() {
       const payload: Record<string, unknown> = {
         phone_number_id: phoneNumberId.trim(),
         waba_id: wabaId.trim() || null,
+        is_coexistence: selectedMode === 'coexistence',
         // Only sent when the user actually typed one. Left out otherwise
         // (undefined is dropped from the JSON body) so the server keeps the
         // stored token instead of nulling it — see resolveVerifyTokenForSave.
@@ -301,6 +317,11 @@ export function WhatsAppConfig() {
         verifyToken.trim() &&
         verifyToken.trim() !== MASKED_TOKEN
           ? { verify_token: verifyToken.trim() }
+          : {}),
+        // Per-tenant App Secret — optional override for webhook signature
+        // verification. Only sent when the user typed a new value.
+        ...(appSecretEdited && appSecret.trim() && appSecret.trim() !== MASKED_TOKEN
+          ? { app_secret: appSecret.trim() }
           : {}),
         // Optional — only sent when the user filled it in. The server
         // requires it on first save or when changing numbers; for a
@@ -539,6 +560,138 @@ export function WhatsAppConfig() {
     </div>
   );
 
+  // Show mode selector if no config exists
+  if (!config && !loading && showModeSelector) {
+    return (
+      <section className="animate-in fade-in-50 duration-200">
+        <SettingsPanelHead
+          title={t("title")}
+          description={t("description")}
+        />
+        <Card className="max-w-4xl mx-auto">
+          <CardHeader>
+            <CardTitle className="text-2xl text-center">{t('selectConnectionMode')}</CardTitle>
+            <CardDescription className="text-center">
+              {t('selectConnectionModeDesc')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-6 md:grid-cols-3">
+            {/* Standard Cloud API Option */}
+            <button
+              onClick={() => {
+                setSelectedMode('standard');
+                setShowModeSelector(false);
+              }}
+              className="group relative flex flex-col gap-4 rounded-lg border-2 border-border bg-card p-6 text-left transition-all hover:border-primary hover:bg-card/50"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
+                  <Zap className="size-5 text-primary" />
+                </div>
+                <h3 className="text-lg font-semibold">{t('standardMode')}</h3>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {t('standardModeDesc')}
+              </p>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="size-4 mt-0.5 shrink-0 text-primary" />
+                  <span>{t('standardModeBenefit1')}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="size-4 mt-0.5 shrink-0 text-primary" />
+                  <span>{t('standardModeBenefit2')}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="size-4 mt-0.5 shrink-0 text-primary" />
+                  <span>{t('standardModeBenefit3')}</span>
+                </li>
+              </ul>
+              <div className="mt-auto pt-4 border-t border-border">
+                <span className="text-xs text-muted-foreground">
+                  {t('recommendedFor')}: {t('standardModeRecommended')}
+                </span>
+              </div>
+            </button>
+
+            {/* Embedded Signup Option */}
+            <button
+              onClick={() => {
+                setSelectedMode('embedded');
+                setShowModeSelector(false);
+              }}
+              className="group relative flex flex-col gap-4 rounded-lg border-2 border-border bg-card p-6 text-left transition-all hover:border-primary hover:bg-card/50"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
+                  <ExternalLink className="size-5 text-primary" />
+                </div>
+                <h3 className="text-lg font-semibold">{t('embeddedMode')}</h3>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {t('embeddedModeDesc')}
+              </p>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                {(['embeddedModeBenefit1', 'embeddedModeBenefit2', 'embeddedModeBenefit3'] as const).map((k) => (
+                  <li key={k} className="flex items-start gap-2">
+                    <CheckCircle2 className="size-4 mt-0.5 shrink-0 text-primary" />
+                    <span>{t(k)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-4 border-t border-border">
+                <span className="text-xs text-muted-foreground">
+                  {t('recommendedFor')}: {t('embeddedModeRecommended')}
+                </span>
+              </div>
+            </button>
+            {/* Coexistence Mode Option */}
+            <button
+              onClick={() => {
+                setSelectedMode('coexistence');
+                setShowModeSelector(false);
+              }}
+              className="group relative flex flex-col gap-4 rounded-lg border-2 border-border bg-card p-6 text-left transition-all hover:border-primary hover:bg-card/50"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-full bg-amber-500/10">
+                  <AlertTriangle className="size-5 text-amber-500" />
+                </div>
+                <h3 className="text-lg font-semibold">{t('coexistenceMode')}</h3>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {t('coexistenceModeDesc')}
+              </p>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="size-4 mt-0.5 shrink-0 text-primary" />
+                  <span>{t('coexistenceModeBenefit1')}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="size-4 mt-0.5 shrink-0 text-primary" />
+                  <span>{t('coexistenceModeBenefit2')}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <AlertTriangle className="size-4 mt-0.5 shrink-0 text-amber-500" />
+                  <span>{t('coexistenceModeLimit1')}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <AlertTriangle className="size-4 mt-0.5 shrink-0 text-amber-500" />
+                  <span>{t('coexistenceModeLimit2')}</span>
+                </li>
+              </ul>
+              <div className="mt-auto pt-4 border-t border-border">
+                <span className="text-xs text-muted-foreground">
+                  {t('recommendedFor')}: {t('coexistenceModeRecommended')}
+                </span>
+              </div>
+            </button>
+          </CardContent>
+        </Card>
+      </section>
+    );
+  }
+
   return (
     <section className="animate-in fade-in-50 duration-200">
       <SettingsPanelHead
@@ -548,13 +701,63 @@ export function WhatsAppConfig() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       {/* Main config form */}
       <div className="space-y-6">
+        {/* Coexistence Mode Warning (if applicable) */}
+        {config?.is_coexistence && (
+          <Alert className={
+            (() => {
+              if (!config.business_app_last_active_at) return 'bg-amber-950/40 border-amber-600/40';
+              const daysSince = Math.floor(
+                (Date.now() - new Date(config.business_app_last_active_at).getTime())
+                / (1000 * 60 * 60 * 24)
+              );
+              return daysSince >= 12
+                ? 'bg-red-950/40 border-red-600/40'
+                : 'bg-amber-950/40 border-amber-600/40';
+            })()
+          }>
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+              <div className="flex-1">
+                <AlertTitle className="text-amber-800 dark:text-amber-200 mb-1">
+                  {t('coexistenceModeActive')}
+                </AlertTitle>
+                <AlertDescription className="text-amber-100/80 text-sm space-y-1">
+                  <p>{t('coexistenceModeActiveDesc')}</p>
+                  {config.business_app_last_active_at ? (
+                    (() => {
+                      const daysSince = Math.floor(
+                        (Date.now() - new Date(config.business_app_last_active_at).getTime())
+                        / (1000 * 60 * 60 * 24)
+                      );
+                      if (daysSince >= 12) {
+                        return (
+                          <p className="text-red-700 dark:text-red-300 font-medium">
+                            ⚠️ {t('coexistenceInactiveWarning', { days: daysSince })}
+                          </p>
+                        );
+                      }
+                      return (
+                        <p className="text-green-600 dark:text-green-400 text-xs">
+                          ✓ {t('coexistenceLastActive', { days: daysSince })}
+                        </p>
+                      );
+                    })()
+                  ) : (
+                    <p className="text-xs text-amber-800 dark:text-amber-200/60">{t('coexistenceNoActivity')}</p>
+                  )}
+                </AlertDescription>
+              </div>
+            </div>
+          </Alert>
+        )}
+
         {/* Corrupted-token reset banner */}
         {showResetBanner && (
           <Alert className="bg-amber-950/40 border-amber-600/40">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
+              <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
               <div className="flex-1">
-                <AlertTitle className="text-amber-200 mb-1">
+                <AlertTitle className="text-amber-800 dark:text-amber-200 mb-1">
                   {t('tokenCorrupted')}
                 </AlertTitle>
                 <AlertDescription className="text-amber-100/80 text-sm">
@@ -587,9 +790,9 @@ export function WhatsAppConfig() {
         {saveFailure && (
           <Alert className="bg-red-950/30 border-red-700/50">
             <div className="flex items-start gap-3">
-              <XCircle className="size-5 text-red-400 mt-0.5 shrink-0" />
+              <XCircle className="size-5 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0">
-                <AlertTitle className="text-red-200 mb-1">{t('lastSaveFailed')}</AlertTitle>
+                <AlertTitle className="text-red-800 dark:text-red-200 mb-1">{t('lastSaveFailed')}</AlertTitle>
                 <AlertDescription className="text-red-100/80 text-sm">
                   {saveFailure.message}
                 </AlertDescription>
@@ -622,7 +825,7 @@ export function WhatsAppConfig() {
               className={
                 'mt-1 text-xs ' +
                 (wabaSubscription.subscribed === false
-                  ? 'text-amber-300'
+                  ? 'text-amber-700 dark:text-amber-300'
                   : 'text-muted-foreground')
               }
             >
@@ -652,13 +855,13 @@ export function WhatsAppConfig() {
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 {isRegistered ? (
-                  <CheckCircle2 className="size-4 text-emerald-400" />
+                  <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                 ) : (
-                  <AlertTriangle className="size-4 text-amber-400" />
+                  <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />
                 )}
                 <AlertTitle
                   className={
-                    'mb-0 ' + (isRegistered ? 'text-emerald-200' : 'text-amber-200')
+                    'mb-0 ' + (isRegistered ? 'text-emerald-800 dark:text-emerald-200' : 'text-amber-800 dark:text-amber-200')
                   }
                 >
                   {isRegistered
@@ -695,7 +898,7 @@ export function WhatsAppConfig() {
               ) : lastRegistrationError ? (
                 <>
                   {t('lastAttemptFailed')}
-                  <span className="text-red-300">
+                  <span className="text-red-700 dark:text-red-300">
                     &quot;{lastRegistrationError}&quot;
                   </span>
                   . {t('retryHint')}
@@ -709,7 +912,7 @@ export function WhatsAppConfig() {
               <div className="mt-3 rounded border border-border bg-card/60 px-3 py-2 space-y-1.5 text-[11px]">
                 <p className="font-medium text-foreground">
                   {t('diagnosticLastRun')}
-                  <span className={registrationProbe.live ? 'text-emerald-400' : 'text-amber-400'}>
+                  <span className={registrationProbe.live ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
                     {registrationProbe.live ? t('live') : t('notLive')}
                   </span>
                 </p>
@@ -717,9 +920,9 @@ export function WhatsAppConfig() {
                   {Object.entries(registrationProbe.checks).map(([k, v]) => (
                     <li key={k} className="flex items-center gap-1.5">
                       {v === true ? (
-                        <CheckCircle2 className="size-3 text-emerald-400 shrink-0" />
+                        <CheckCircle2 className="size-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       ) : v === false ? (
-                        <XCircle className="size-3 text-red-400 shrink-0" />
+                        <XCircle className="size-3 text-red-600 dark:text-red-400 shrink-0" />
                       ) : (
                         <span className="size-3 rounded-full border border-border shrink-0" />
                       )}
@@ -728,7 +931,7 @@ export function WhatsAppConfig() {
                   ))}
                 </ul>
                 {(registrationProbe.errors ?? []).length > 0 && (
-                  <ul className="pt-1 space-y-0.5 text-red-300">
+                  <ul className="pt-1 space-y-0.5 text-red-700 dark:text-red-300">
                     {registrationProbe.errors?.map((e, i) => (
                       <li key={i}>• {e}</li>
                     ))}
@@ -748,6 +951,20 @@ export function WhatsAppConfig() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* Embedded Signup option — only shown for new connections or standard mode */}
+            {(selectedMode === 'embedded' || selectedMode === 'coexistence') && (
+              <EmbeddedSignupButton
+                mode={selectedMode === 'coexistence' ? 'coexistence' : 'standard'}
+                onSuccess={(credentials) => {
+                  setPhoneNumberId(credentials.phoneNumberId);
+                  setWabaId(credentials.wabaId);
+                  setAccessToken(credentials.accessToken);
+                  setTokenEdited(true);
+                  toast.success(t('embeddedSignupSuccess'));
+                }}
+                canEdit={canEditSettings}
+              />
+            )}
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('phoneNumberId')}</Label>
               <Input
@@ -799,6 +1016,45 @@ export function WhatsAppConfig() {
                 <p className="text-xs text-muted-foreground">
                   {t('tokenHidden')}
                 </p>
+              )}
+            </div>
+
+            {/* App Secret — per-tenant override for webhook signature verification */}
+            <div className="space-y-2">
+              <Label className="text-muted-foreground">
+                {t('appSecret')}
+                <span className="ml-1 text-muted-foreground">{t('optional')}</span>
+              </Label>
+              <div className="relative">
+                <Input
+                  type={showToken ? 'text' : 'password'}
+                  placeholder={t('appSecretPlaceholder')}
+                  value={appSecret}
+                  onChange={(e) => {
+                    setAppSecret(e.target.value);
+                    setAppSecretEdited(true);
+                  }}
+                  onFocus={() => {
+                    if (appSecret === MASKED_TOKEN) {
+                      setAppSecret('');
+                      setAppSecretEdited(true);
+                    }
+                  }}
+                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowToken(!showToken)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={showToken ? 'Hide secrets' : 'Show secrets'}
+                >
+                  {showToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
+              {config?.app_secret && !appSecretEdited ? (
+                <p className="text-xs text-muted-foreground">{t('appSecretSaved')}</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">{t('appSecretHint')}</p>
               )}
             </div>
 
@@ -955,7 +1211,7 @@ export function WhatsAppConfig() {
               variant="outline"
               onClick={handleReset}
               disabled={resetting}
-              className="border-red-900 text-red-400 hover:text-red-300 hover:bg-red-950/40"
+              className="border-red-900 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-950/40"
             >
               {resetting ? (
                 <>

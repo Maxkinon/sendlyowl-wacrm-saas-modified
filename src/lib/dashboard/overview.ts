@@ -183,6 +183,51 @@ export async function loadOverview(
   return data as DashboardOverview
 }
 
+export type ChannelKind = 'whatsapp' | 'instagram' | 'messenger'
+
+export interface ChannelTraffic {
+  channel: ChannelKind
+  conversations: number
+  inbound: number
+  today: number
+}
+
+export interface DashboardExtras {
+  days: OverviewRange
+  periodStart: string
+  tickets: {
+    open: number
+    pending: number
+    unassigned: number
+    newInPeriod: number
+    resolvedInPeriod: number
+  }
+  channels: ChannelTraffic[]
+  chatsToday: { total: number }
+}
+
+/** Ticket summary and per-channel traffic (migration 077). */
+export async function loadExtras(
+  db: SupabaseClient,
+  days: OverviewRange,
+  timeZone: string,
+): Promise<DashboardExtras> {
+  const { data, error } = await db.rpc('dashboard_extras', { p_days: days, p_tz: timeZone })
+  if (error) throw error
+  return data as DashboardExtras
+}
+
+/** Share of replies sent by the AI agent, or null when nobody replied. */
+export function aiReplyShare(replies: OverviewReplies): number | null {
+  const human = replies.team.reduce((sum, m) => sum + m.replies, 0)
+  return ratio(replies.ai.replies, replies.ai.replies + human)
+}
+
+/** Every message in and out during the period. */
+export function messagesHandled(series: SeriesPoint[]): number {
+  return series.reduce((sum, p) => sum + p.incoming + p.outgoing, 0)
+}
+
 export type Trend = 'up' | 'down' | 'flat'
 export type TrendTone = 'good' | 'bad' | 'neutral'
 

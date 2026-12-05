@@ -17,7 +17,7 @@
     "linkInvalid": "No se pudo iniciar sesión con ese enlace. Si estabas confirmando tu correo, es posible que ya esté verificado; inicia sesión abajo. Para restablecer la contraseña, pide un enlace nuevo y ábrelo en el mismo navegador desde el que lo solicitaste."
   },
   "Sidebar": {
-    "title": "Plantilla de CRM para WhatsApp",
+    "title": "Sendly",
     "primaryNav": "Principal",
     "dashboard": "Panel",
     "inbox": "Bandeja de entrada",
@@ -27,8 +27,11 @@
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
     "flows": "Flujos",
+    "products": "Productos",
+    "tickets": "Tickets",
     "aiAgents": "Agentes de IA",
     "settings": "Configuración",
+    "companies": "Empresas",
     "beta": "Beta",
     "unreadConversations": "{count} {count, plural, =1 {conversación sin leer} other {conversaciones sin leer}}",
     "unreadNotifications": "{count} {count, plural, =1 {notificación sin leer} other {notificaciones sin leer}}",
@@ -41,7 +44,20 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "overview": "Resumen",
+    "groupWork": "Trabajo",
+    "groupGrow": "Crecer",
+    "groupSetup": "Configuración",
+    "channels": "Canales",
+    "billing": "Facturación",
+    "team": "Equipo",
+    "developer": "Desarrolladores",
+    "collapseMenu": "Contraer menú",
+    "expandMenu": "Expandir menú",
+    "orders": "Pedidos",
+    "bookings": "Reservas",
+    "integrations": "Integraciones"
   },
   "Header": {
     "dashboard": "Panel",
@@ -58,7 +74,17 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "overview": "Resumen",
+    "products": "Productos",
+    "tickets": "Tickets",
+    "flows": "Flujos",
+    "aiAgents": "Agentes de IA",
+    "companies": "Empresas",
+    "unreadNotifications": "{count, plural, =1 {1 notificación sin leer} other {# notificaciones sin leer}}",
+    "orders": "Pedidos",
+    "bookings": "Reservas",
+    "integrations": "Integraciones"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -325,6 +351,36 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "analytics": {
+        "title": "Analítica",
+        "avgDaily": "Conversaciones diarias (prom.)",
+        "messagesHandled": "Mensajes gestionados",
+        "inOut": "{incoming} entrantes · {outgoing} salientes",
+        "aiShare": "Respondido por el agente de IA",
+        "aiReplies": "{count, plural, =1 {1 respuesta de IA} other {# respuestas de IA}}",
+        "incomingTrend": "Mensajes entrantes"
+      },
+      "tickets": {
+        "title": "Tickets",
+        "viewAll": "Ver todos",
+        "active": "Abiertos y pendientes",
+        "split": "{open} abiertos, {pending} pendientes",
+        "pending": "Pendientes",
+        "unassigned": "Sin asignar",
+        "newInPeriod": "Nuevos en el periodo",
+        "resolvedInPeriod": "Resueltos en el periodo"
+      },
+      "traffic": {
+        "title": "Tráfico por canal",
+        "manage": "Canales",
+        "chatsToday": "Chats de hoy",
+        "inPeriod": "{count, plural, =1 {1 conversación en el periodo} other {# conversaciones en el periodo}}",
+        "channels": {
+          "whatsapp": "WhatsApp",
+          "instagram": "Instagram",
+          "messenger": "Messenger"
+        }
       }
     }
   },
@@ -534,6 +590,16 @@
       "resumed": "IA reanudada.",
       "updateError": "No se pudo actualizar el asistente de IA.",
       "networkError": "No se pudo conectar con el servidor."
+    },
+    "commerce": {
+      "journey": "Recorrido del cliente",
+      "orders": "Pedidos",
+      "spent": "Gastado (pagado)",
+      "recentOrders": "Pedidos recientes",
+      "viewAll": "Ver todo",
+      "noOrders": "Aún no hay pedidos",
+      "newOrder": "Pedido",
+      "newBooking": "Reserva"
     }
   },
   "Contacts": {
@@ -1218,6 +1284,34 @@
         "time_based": {
           "label": "Por horario",
           "hint": "Según una programación recurrente"
+        },
+        "webhook_received": {
+          "label": "Webhook entrante recibido",
+          "hint": "Cuando otro sistema envía datos a una de tus URL de webhook entrante"
+        },
+        "order_created": {
+          "label": "Pedido creado",
+          "hint": "Cuando se añade un pedido desde el panel, la bandeja, la API o un webhook"
+        },
+        "order_status_changed": {
+          "label": "Cambio de estado del pedido",
+          "hint": "Cuando un pedido pasa a un nuevo estado, p. ej. Enviado"
+        },
+        "payment_status_changed": {
+          "label": "Cambio de estado del pago",
+          "hint": "Cuando un pedido queda pagado, pagado en parte o reembolsado"
+        },
+        "booking_created": {
+          "label": "Reserva creada",
+          "hint": "Cuando se hace una reserva"
+        },
+        "booking_status_changed": {
+          "label": "Cambio de estado de la reserva",
+          "hint": "Cuando una reserva se confirma, completa, cancela o se marca como no presentado"
+        },
+        "ticket_created": {
+          "label": "Ticket creado",
+          "hint": "Cuando se abre un ticket de soporte"
         }
       },
       "trigger": "Disparador",
@@ -1315,7 +1409,8 @@
           "tag_presence": "Presencia de etiqueta",
           "contact_field": "Campo del contacto",
           "message_content": "Contenido del mensaje",
-          "time_of_day": "Hora del día"
+          "time_of_day": "Hora del día",
+          "field": "Cualquier campo (webhook, pedido, contacto…)"
         },
         "operandLabel": "Operando",
         "placeholderTime": "HH:mm-HH:mm",
@@ -1334,7 +1429,18 @@
         "matchExact": "Exacta",
         "waitForReply": "Esperar respuesta antes de continuar",
         "waitForReplyHint": "Se detiene aquí hasta que el cliente toque un botón o responda (hasta 24 h). Los pasos siguientes, incluido Si/Si no sobre el contenido del mensaje, usan esa respuesta.",
-        "closeConversationHint": "Cambia el estado de la conversación a \"cerrada\". No requiere configuración."
+        "closeConversationHint": "Cambia el estado de la conversación a \"cerrada\". No requiere configuración.",
+        "fieldPathLabel": "Campo",
+        "operatorLabel": "Es",
+        "operators": {
+          "equals": "igual a",
+          "not_equals": "distinto de",
+          "contains": "que contiene",
+          "greater_than": "mayor que",
+          "less_than": "menor que",
+          "is_set": "con valor",
+          "is_empty": "vacío"
+        }
       },
       "preview": {
         "noText": "sin texto aún",
@@ -1350,6 +1456,27 @@
         "when": "cuando {subject}",
         "noUrl": "sin URL"
       }
+    },
+    "variables": {
+      "insert": "Insertar variable",
+      "groups": {
+        "contact": "Contacto",
+        "event": "Datos del webhook",
+        "order": "Pedido",
+        "booking": "Reserva",
+        "ticket": "Ticket",
+        "message": "Mensaje"
+      },
+      "noSample": "Envía una petición de prueba a este webhook para ver sus campos",
+      "loadingTemplates": "Cargando plantillas…",
+      "pickTemplate": "Elige una plantilla aprobada",
+      "noTemplates": "Aún no hay plantillas. Crea una en Ajustes › Plantillas y espera la aprobación de Meta.",
+      "paramPlaceholder": "Texto o variable",
+      "whichWebhook": "Qué webhook entrante",
+      "anyWebhook": "Cualquier webhook entrante",
+      "noWebhooks": "Primero crea un webhook entrante en Integraciones.",
+      "whenStatus": "Solo cuando el nuevo estado sea",
+      "anyStatus": "Cualquier cambio"
     }
   },
   "Flows": {
@@ -1502,7 +1629,22 @@
         "uploadFailed": "Error al subir.",
         "fileTooLarge": "El archivo pesa {size} MB; el límite es 16 MB.",
         "defaultOptionTitle": "Opción",
-        "optionN": "Opción {n}"
+        "optionN": "Opción {n}",
+        "templateLabel": "Plantilla",
+        "templateHelp": "Rellena cada {slot} con texto o una variable como {exContact} o {exOrder}.",
+        "httpMethod": "Método",
+        "httpUrl": "URL",
+        "httpBody": "Cuerpo",
+        "httpBodyHelp": "Déjalo vacío para enviar el contacto, el evento y el pedido como JSON.",
+        "httpSaveAs": "Guardar respuesta como",
+        "httpSaveAsHelp": "Úsala después como {varRef}; el estado HTTP está en {statusRef}.",
+        "orderStatusLabel": "Estado del pedido",
+        "paymentStatusLabel": "Pago",
+        "keepAsIs": "Dejar igual",
+        "updateOrderHelp": "Funciona cuando el flujo lo inició un disparador de pedidos.",
+        "anyField": "Cualquier campo (webhook, pedido…)",
+        "greaterThan": "es mayor que",
+        "lessThan": "es menor que"
       },
       "categories": {
         "messaging": "Mensajería",
@@ -1549,6 +1691,18 @@
         "end": {
           "label": "Fin",
           "blurb": "Termina el flujo"
+        },
+        "send_template": {
+          "label": "Enviar plantilla",
+          "blurb": "Envía una plantilla aprobada de WhatsApp, incluso fuera de la ventana de 24 horas"
+        },
+        "http_request": {
+          "label": "Petición HTTP",
+          "blurb": "Llama a cualquier URL y guarda la respuesta para los siguientes pasos"
+        },
+        "update_order": {
+          "label": "Actualizar pedido",
+          "blurb": "Cambia el estado o el pago del pedido que inició el flujo"
         }
       }
     },
@@ -1884,6 +2038,10 @@
       "wabaId": "ID de la cuenta de WhatsApp Business",
       "accessToken": "Token de acceso permanente",
       "accessTokenPlaceholder": "Ingresa tu token de acceso",
+      "appSecret": "Meta App Secret",
+      "appSecretPlaceholder": "Enter your Meta App Secret (optional)",
+      "appSecretHint": "Optional per-tenant App Secret for webhook signature verification. Meta → App Settings → Basic → App Secret. When set, overrides the global META_APP_SECRET env var for this tenant's webhooks. Leave blank to use the global secret.",
+      "appSecretSaved": "Saved and encrypted. Leave as is to keep it, or enter a new value to rotate.",
       "tokenHidden": "El token está oculto por seguridad. Vuelve a ingresarlo para actualizar la configuración.",
       "webhookVerifyToken": "Token de verificación del webhook",
       "webhookVerifyTokenPlaceholder": "Crea un token de verificación personalizado",
@@ -1960,7 +2118,46 @@
       "phoneNumberIdNotNumeric": "El Phone Number ID debe contener solo dígitos. Copia el id numérico desde Meta → WhatsApp → Configuración de la API, no el número de teléfono en sí.",
       "wabaIdNotNumeric": "El ID de la cuenta de WhatsApp Business debe contener solo dígitos. Cópialo desde Meta → WhatsApp → Configuración de la API.",
       "wabaSubscribed": "La cuenta de WhatsApp Business está suscrita a esta app: los webhooks entrantes pueden entregarse.",
-      "wabaNotSubscribed": "La cuenta de WhatsApp Business no está suscrita a esta app, así que Meta no entregará webhooks entrantes. Vuelve a ingresar el token de acceso y guarda de nuevo para suscribirla."
+      "wabaNotSubscribed": "La cuenta de WhatsApp Business no está suscrita a esta app, así que Meta no entregará webhooks entrantes. Vuelve a ingresar el token de acceso y guarda de nuevo para suscribirla.",
+      "selectConnectionMode": "Choose Your Connection Mode",
+      "selectConnectionModeDesc": "Select how you want to connect WhatsApp to this account.",
+      "embeddedMode": "Embedded Signup",
+      "embeddedModeDesc": "Connect with Facebook in a few clicks. No developer account or manual token needed.",
+      "embeddedModeBenefit1": "Log in with Facebook and pick your WhatsApp number",
+      "embeddedModeBenefit2": "Token and IDs are filled in automatically",
+      "embeddedModeBenefit3": "Full Cloud API features, same as manual setup",
+      "embeddedModeRecommended": "Businesses without a Meta developer app",
+      "embeddedNotConfigured": "Embedded Signup is not enabled on this platform yet. Use Manual Setup or ask your administrator.",
+      "standardMode": "Standard Cloud API",
+      "standardModeDesc": "Connect exclusively through WhatsApp Cloud API for full automation and high throughput messaging.",
+      "standardModeBenefit1": "High throughput (up to 1000 messages/second)",
+      "standardModeBenefit2": "Full automation capabilities with flows and bots",
+      "standardModeBenefit3": "Advanced analytics and reporting",
+      "coexistenceMode": "Coexistence Mode",
+      "coexistenceModeDesc": "Keep using your WhatsApp Business App on the same number while also using Cloud API.",
+      "coexistenceModeBenefit1": "Keep Business App on the same phone number",
+      "coexistenceModeBenefit2": "Sync contacts and conversations between both platforms",
+      "coexistenceModeLimit1": "Limited to 20 messages per second",
+      "coexistenceModeLimit2": "Must use Business App at least once every 14 days",
+      "recommendedFor": "Best for",
+      "standardModeRecommended": "New businesses, high-volume senders, full automation",
+      "coexistenceModeRecommended": "SMBs transitioning from Business App, need mobile access",
+      "coexistenceModeActive": "Coexistence Mode Active",
+      "coexistenceModeActiveDesc": "This connection is using Coexistence mode. Both your WhatsApp Business App and Cloud API are connected to the same phone number. Remember to use the Business App at least once every 14 days to maintain coexistence.",
+      "coexistenceLastActive": "Business App used {days} {days, plural, =0 {days} =1 {day} other {days}} ago — coexistence active.",
+      "coexistenceInactiveWarning": "Business App not used for {days} days — open the app before day 14 to keep coexistence active.",
+      "coexistenceNoActivity": "No Business App activity recorded yet. Open the WhatsApp Business App on the connected number to confirm coexistence is working.",
+      "embeddedSignupTitle": "Quick Connect via Embedded Signup",
+      "embeddedSignupDesc": "Connect your WhatsApp Business account with just a few clicks using Facebook's Embedded Signup flow.",
+      "embeddedSignupCoexistenceDesc": "Connect in Coexistence mode to keep your Business App on the same number. During signup, you'll be asked to log in to your Business App to authorize the connection.",
+      "embeddedSignupButton": "Connect with Facebook",
+      "embeddedSignupLoading": "Connecting...",
+      "embeddedSignupSuccess": "Successfully connected! Save to complete setup.",
+      "embeddedSignupCancelled": "Connection cancelled",
+      "embeddedSignupFailed": "Connection failed. Please try manual configuration below.",
+      "embeddedSignupOrManual": "Or configure manually below",
+      "coexistenceRequirements": "Requirements: Active Business App, Admin access to WhatsApp Business Account",
+      "fbSdkNotLoaded": "Facebook SDK not loaded. Please refresh the page and try again."
     },
     "sections": {
       "overview": "Resumen",
@@ -1974,7 +2171,9 @@
       "deals": "Negocios y moneda",
       "inbox": "Bandeja de entrada",
       "members": "Miembros del equipo",
-      "api": "Claves de API"
+      "api": "Claves de API",
+      "channels": "Canales",
+      "billing": "Facturación y plan"
     },
     "groups": {
       "account": "Cuenta",
@@ -2049,9 +2248,13 @@
         "dark": "oscuro"
       },
       "themes": {
+        "terracotta": {
+          "name": "Terracota",
+          "tagline": "El predeterminado de Sendly: cálido, sereno y con los pies en la tierra."
+        },
         "violet": {
           "name": "Violeta",
-          "tagline": "El predeterminado: transmite confianza con un toque divertido."
+          "tagline": "Seguro de sí, un poco juguetón."
         },
         "emerald": {
           "name": "Esmeralda",
@@ -2258,6 +2461,33 @@
       "textPlaceholder": "El texto del mensaje que se insertará",
       "cancel": "Cancelar",
       "save": "Guardar"
+    },
+    "channels": {
+      "title": "Canales",
+      "description": "Conecta Instagram DM y Facebook Messenger para que sus mensajes aparezcan en la bandeja compartida.",
+      "instagramTitle": "Instagram Direct",
+      "instagramDesc": "Recibe y responde DMs de Instagram.",
+      "messengerTitle": "Facebook Messenger",
+      "messengerDesc": "Recibe y responde mensajes de tu página de Facebook.",
+      "statusConnected": "Conectado",
+      "statusDisconnected": "Desconectado",
+      "igAccountId": "ID de cuenta de Instagram",
+      "igAccountIdHint": "Encuéntralo en Meta for Developers.",
+      "pageId": "ID de la página de Facebook",
+      "pageIdHint": "Encuéntralo en tu página → Acerca de → ID.",
+      "accessToken": "Token de acceso de página",
+      "accessTokenPlaceholder": "EAAxxxxxxxxx…",
+      "tokenHint": "Genera un token en Meta for Developers → Messenger → Generar token.",
+      "connect": "Conectar",
+      "disconnect": "Desconectar",
+      "connected": "Canal conectado",
+      "disconnected": "Canal desconectado",
+      "connectFailed": "No se pudo conectar el canal",
+      "disconnectFailed": "No se pudo desconectar",
+      "fieldsRequired": "El ID y el token son obligatorios",
+      "lastWebhook": "Última actividad: {date}",
+      "webhookSetupTitle": "Completa la configuración en el Panel de Meta",
+      "docsLink": "Guía de configuración de webhooks"
     }
   },
   "SignupPage": {
@@ -2461,7 +2691,89 @@
     "lastMessage": " Último mensaje del cliente: “{message}”"
   },
   "Metadata": {
-    "description": "Plantilla de CRM para WhatsApp que puedes alojar tú mismo."
+    "description": "Sendly — CRM de WhatsApp para negocios en crecimiento."
+  },
+  "Products": {
+    "title": "Productos",
+    "subtitle": "{count, plural, =0 {Sin productos aún} =1 {1 producto} other {# productos}} en esta empresa",
+    "addProduct": "Añadir producto",
+    "addFirstProduct": "Añade tu primer producto",
+    "addDesc": "Añade un producto a tu catálogo.",
+    "editProduct": "Editar producto",
+    "editDesc": "Actualiza los detalles del producto.",
+    "searchPlaceholder": "Buscar por nombre, SKU o descripción…",
+    "allCategories": "Todas las categorías",
+    "name": "Nombre",
+    "namePlaceholder": "ej. Camiseta premium",
+    "nameRequired": "El nombre es obligatorio",
+    "description": "Descripción",
+    "descriptionPlaceholder": "Descripción breve",
+    "sku": "SKU",
+    "category": "Categoría",
+    "categoryPlaceholder": "ej. Ropa",
+    "price": "Precio",
+    "currency": "Moneda",
+    "stockLabel": "Stock",
+    "stock": "{count, plural, =0 {Sin stock} =1 {1 en stock} other {# en stock}}",
+    "imageUrl": "URL de imagen",
+    "cancel": "Cancelar",
+    "save": "Guardar cambios",
+    "create": "Crear producto",
+    "created": "Producto creado",
+    "updated": "Producto actualizado",
+    "deleted": "Producto eliminado",
+    "saveFailed": "No se pudo guardar el producto",
+    "deleteFailed": "No se pudo eliminar el producto",
+    "toggleFailed": "No se pudo actualizar el estado",
+    "deleteTitle": "¿Eliminar producto?",
+    "deleteDesc": "\"{name}\" se eliminará del catálogo. No se puede deshacer.",
+    "confirmDelete": "Eliminar",
+    "archived": "Archivado",
+    "outOfStock": "Agotado",
+    "emptyTitle": "Sin productos aún",
+    "emptyDesc": "Añade productos para enviarlos en conversaciones.",
+    "pageOf": "Página {current} de {total}"
+  },
+  "Tickets": {
+    "title": "Tickets",
+    "subtitle": "{count, plural, =0 {Sin tickets} =1 {1 ticket} other {# tickets}}",
+    "newTicket": "Nuevo ticket",
+    "newTicketDesc": "Sigue un problema del cliente hasta su resolución.",
+    "searchPlaceholder": "Buscar por asunto…",
+    "allStatuses": "Todos los estados",
+    "subject": "Asunto",
+    "subjectPlaceholder": "Resumen breve del problema",
+    "subjectRequired": "El asunto es obligatorio",
+    "description": "Descripción",
+    "descriptionPlaceholder": "Qué ocurrió, qué se esperaba…",
+    "categoryLabel": "Categoría",
+    "priorityLabel": "Prioridad",
+    "category_general": "General",
+    "category_billing": "Facturación",
+    "category_technical": "Técnico",
+    "category_order": "Pedido",
+    "category_complaint": "Queja",
+    "category_feature_request": "Solicitud de función",
+    "priority_low": "Baja",
+    "priority_medium": "Media",
+    "priority_high": "Alta",
+    "priority_urgent": "Urgente",
+    "status_open": "Abierto",
+    "status_pending": "Pendiente",
+    "status_resolved": "Resuelto",
+    "status_closed": "Cerrado",
+    "cancel": "Cancelar",
+    "create": "Crear ticket",
+    "created": "Ticket creado",
+    "createFailed": "No se pudo crear el ticket",
+    "statusUpdated": "Estado actualizado",
+    "updateFailed": "No se pudo actualizar el ticket",
+    "replyFailed": "No se pudo enviar la respuesta",
+    "replyPlaceholder": "Escribe una respuesta…",
+    "internalNote": "Nota interna",
+    "markInternal": "Nota interna (solo equipo)",
+    "emptyDesc": "Sin tickets aún. Crea uno para seguir problemas de clientes.",
+    "pageOf": "Página {current} de {total}"
   },
   "Currency": {
     "USD": "Dólar estadounidense",
@@ -2609,7 +2921,8 @@
       "notConfigured": "WhatsApp no está configurado para esta cuenta",
       "dbInsertFailed": "enviado a Meta, pero falló el guardado en la base de datos: {message}",
       "conversationLookupFailed": "falló la búsqueda de la conversación: {message}",
-      "conversationNotFound": "conversación no encontrada en esta cuenta"
+      "conversationNotFound": "conversación no encontrada en esta cuenta",
+      "sessionExpired": "The 24-hour messaging window has closed. Only template messages can be sent now. The window will reopen when the customer replies."
     },
     "engine": {
       "needsContact": "{step} necesita un contacto",
@@ -2689,7 +3002,12 @@
       "setTagNeedsTag": "El nodo Etiquetar contacto necesita una etiqueta para aplicar.",
       "setTagNeedsNext": "El nodo Etiquetar contacto debe apuntar a un nodo siguiente.",
       "setTagMissingNext": "El nodo Etiquetar contacto apunta a un nodo inexistente: \"{key}\".",
-      "unknownNodeType": "Tipo de nodo desconocido: \"{type}\"."
+      "unknownNodeType": "Tipo de nodo desconocido: \"{type}\".",
+      "sendTemplateNeedsTemplate": "Elige la plantilla a enviar.",
+      "httpRequestNeedsUrl": "Escribe una URL http(s) válida.",
+      "updateOrderNeedsChange": "Elige un nuevo estado o estado de pago.",
+      "nodeNeedsNext": "Elige el siguiente paso.",
+      "nodeMissingNext": "El siguiente paso \"{key}\" ya no existe."
     },
     "automations": {
       "needsStep": "las automatizaciones activas necesitan al menos un paso",
@@ -2883,7 +3201,8 @@
         "savedIndexFailed": "Guardado, pero la indexación semántica falló ({message}). La búsqueda por palabras clave sigue funcionando; usa Reindexar para reintentar.",
         "savedNotIndexed": "Guardado, pero la indexación falló ({message}). El documento aún no aparece en las búsquedas; usa Reindexar para reintentar.",
         "savedKeywordOnly": "Guardado solo con búsqueda por palabras clave: no se pudo descifrar tu clave de embeddings (revisa ENCRYPTION_KEY y vuelve a ingresar la clave)."
-      }
+      },
+      "replyLimitReached": "Your organization has reached its monthly AI reply limit. Upgrade your plan to generate more AI replies."
     },
     "automations": {
       "copyName": "{name} (Copia)",
@@ -2915,7 +3234,9 @@
       "recipientsRequired": "Proporciona `recipients` (preferido) o `phone_numbers`; debe ser una lista no vacía",
       "templateNameRequired": "El nombre de la plantilla es obligatorio",
       "templateMalformed": "El registro local de la plantilla está dañado: usa \"Sincronizar desde Meta\" en Configuración para repararlo antes de enviar la difusión.",
-      "invalidPhoneFormat": "Formato de número de teléfono no válido"
+      "invalidPhoneFormat": "Formato de número de teléfono no válido",
+      "queued": "Broadcast queued successfully. Delivery will begin shortly.",
+      "createFailed": "Failed to create broadcast. Please try again."
     },
     "whatsappConfig": {
       "fetchFailed": "Error al obtener la configuración",
@@ -2953,9 +3274,10 @@
       "dbUpsertFailed": "Reacción enviada a Meta, pero falló al guardarla en la base de datos"
     },
     "send": {
-      "idsRequired": "Se requiere conversation_id o contact_id, además de message_type",
       "contactNotFound": "Contacto no encontrado",
-      "openConversationFailed": "Error al abrir una conversación con este contacto"
+      "messageLimitReached": "Your organization has reached its monthly message limit. Upgrade your plan to send more messages.",
+      "idsRequired": "Either conversation_id or contact_id, plus message_type, are required",
+      "openConversationFailed": "Failed to open a conversation for this contact"
     },
     "templates": {
       "invalidId": "ID de plantilla no válido.",
@@ -2982,6 +3304,457 @@
       "submitFailed": "Error al enviar la plantilla.",
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
+    }
+  },
+  "Commerce": {
+    "orderStatus": {
+      "pending": "Pendiente",
+      "confirmed": "Confirmado",
+      "processing": "En preparación",
+      "shipped": "Enviado",
+      "delivered": "Entregado",
+      "cancelled": "Cancelado",
+      "refunded": "Reembolsado"
+    },
+    "paymentStatus": {
+      "unpaid": "Sin pagar",
+      "partially_paid": "Pago parcial",
+      "paid": "Pagado",
+      "refunded": "Reembolsado"
+    },
+    "bookingStatus": {
+      "pending": "Pendiente",
+      "confirmed": "Confirmada",
+      "completed": "Completada",
+      "cancelled": "Cancelada",
+      "no_show": "No se presentó"
+    },
+    "source": {
+      "manual": "Añadido a mano",
+      "inbox": "Desde la bandeja",
+      "api": "Desde la API",
+      "webhook": "Desde webhook"
+    },
+    "form": {
+      "noContact": "Sin cliente",
+      "clearContact": "Quitar cliente",
+      "searchContact": "Buscar contactos por nombre o teléfono",
+      "noContactsFound": "No se encontraron contactos",
+      "unnamed": "Sin nombre",
+      "addProduct": "Añadir un producto del catálogo",
+      "noProductsFound": "No se encontraron productos",
+      "needItem": "Añade al menos un artículo",
+      "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+      "orderUpdated": "Pedido actualizado",
+      "orderCreated": "Pedido {number} creado",
+      "editOrder": "Editar pedido {number}",
+      "newOrder": "Nuevo pedido",
+      "orderDesc": "Elige un cliente, añade artículos y cargos. El total se calcula solo.",
+      "customer": "Cliente",
+      "items": "Artículos",
+      "qtyPrice": "Cant. · Precio",
+      "itemName": "Nombre del artículo",
+      "quantity": "Cantidad",
+      "unitPrice": "Precio unitario",
+      "removeItem": "Quitar artículo",
+      "customItem": "Artículo libre",
+      "currency": "Moneda",
+      "discount": "Descuento",
+      "shipping": "Envío",
+      "tax": "Impuestos",
+      "status": "Estado",
+      "payment": "Pago",
+      "address": "Dirección de entrega",
+      "addressPlaceholder": "Calle, número, barrio, ciudad",
+      "notes": "Notas",
+      "subtotal": "Subtotal",
+      "total": "Total",
+      "cancel": "Cancelar",
+      "save": "Guardar cambios",
+      "createOrder": "Crear pedido",
+      "serviceRequired": "Indica el servicio",
+      "startRequired": "Elige la hora de inicio",
+      "bookingUpdated": "Reserva actualizada",
+      "bookingCreated": "Reserva creada",
+      "editBooking": "Editar reserva",
+      "newBooking": "Nueva reserva",
+      "bookingDesc": "Reserva un servicio para un cliente a la hora que le venga bien.",
+      "service": "Servicio",
+      "servicePlaceholder": "p. ej. Tratamiento capilar, Consulta",
+      "start": "Empieza",
+      "duration": "Duración",
+      "minutes": "{count} min",
+      "location": "Lugar",
+      "locationPlaceholder": "Sucursal, sala u online",
+      "price": "Precio",
+      "optional": "Opcional",
+      "createBooking": "Crear reserva"
+    },
+    "detail": {
+      "linkFailed": "No se pudo crear el enlace de pago",
+      "linkCreated": "Enlace de pago creado y copiado",
+      "confirmDelete": "¿Eliminar el pedido {number}? No se puede deshacer.",
+      "deleted": "Pedido eliminado",
+      "payment": "Pago",
+      "copied": "Copiado",
+      "copyLink": "Copiar enlace",
+      "openLink": "Abrir enlace",
+      "newLink": "Nuevo enlace de pago",
+      "createLink": "Crear enlace de pago de Razorpay",
+      "method": "Pagado con {method}",
+      "edit": "Editar",
+      "openChat": "Abrir chat",
+      "delete": "Eliminar"
+    }
+  },
+  "Orders": {
+    "eyebrow": "Ventas",
+    "title": "Pedidos",
+    "subtitle": "{count, plural, =0 {Aún no hay pedidos} =1 {1 pedido} other {# pedidos}}",
+    "newOrder": "Nuevo pedido",
+    "stats": {
+      "orders30": "Pedidos · 30 días",
+      "revenue30": "Cobrado · 30 días",
+      "unpaid30": "Pendiente de pago",
+      "toFulfil": "Por preparar"
+    },
+    "allStatuses": "Todos",
+    "search": "Buscar n.º de pedido, nombre o teléfono",
+    "allPayments": "Todos los pagos",
+    "noMatches": "Ningún pedido coincide",
+    "emptyTitle": "Aún no hay pedidos",
+    "emptyHint": "Crea pedidos aquí o desde un chat. Los pedidos de Shopify, WooCommerce o tu web llegan por webhooks entrantes.",
+    "col": {
+      "order": "Pedido",
+      "customer": "Cliente",
+      "items": "Artículos",
+      "total": "Total",
+      "payment": "Pago",
+      "status": "Estado",
+      "date": "Fecha"
+    },
+    "pageOf": "Página {current} de {total}"
+  },
+  "Bookings": {
+    "eyebrow": "Agenda",
+    "title": "Reservas",
+    "subtitle": "Citas y reservas de tus clientes.",
+    "newBooking": "Nueva reserva",
+    "stats": {
+      "today": "Hoy",
+      "week": "Esta semana",
+      "pending": "Por confirmar"
+    },
+    "views": {
+      "today": "Hoy",
+      "week": "Esta semana",
+      "upcoming": "Próximas",
+      "past": "Pasadas"
+    },
+    "empty": {
+      "today": "Nada reservado hoy",
+      "week": "Nada reservado esta semana",
+      "upcoming": "No hay próximas reservas",
+      "past": "No hay reservas pasadas"
+    },
+    "emptyHint": "Añade una reserva aquí o desde un chat. Calendly y los formularios pueden crear reservas con webhooks entrantes.",
+    "todayLabel": "Hoy",
+    "actions": "Acciones de la reserva",
+    "confirm": "Confirmar",
+    "markCompleted": "Marcar completada",
+    "markNoShow": "Marcar no presentado",
+    "cancelBooking": "Cancelar reserva",
+    "confirmDelete": "¿Eliminar la reserva de {service}?",
+    "deleted": "Reserva eliminada"
+  },
+  "Integrations": {
+    "eyebrow": "Conectar",
+    "title": "Integraciones",
+    "subtitle": "Conecta Sendly con tu tienda, tus pagos y cualquier herramienta que use webhooks.",
+    "adminOnly": "Solo administradores y propietarios pueden gestionar integraciones.",
+    "tabs": {
+      "apps": "Apps",
+      "webhooks": "Webhooks salientes",
+      "inbound": "Webhooks entrantes",
+      "activity": "Actividad"
+    },
+    "manage": "Gestionar",
+    "connect": "Conectar",
+    "setUp": "Configurar",
+    "openKeys": "Abrir claves de API",
+    "live": "Producción",
+    "testMode": "Modo de prueba",
+    "status": {
+      "connected": "Conectado",
+      "available": "Disponible",
+      "viaWebhooks": "Con webhooks",
+      "soon": "Próximamente"
+    },
+    "copied": "Copiado",
+    "copy": "Copiar",
+    "apps": {
+      "razorpay": {
+        "name": "Razorpay",
+        "body": "Usa tu propia cuenta de Razorpay para enviar enlaces de pago. Al pagarse, el pedido queda pagado."
+      },
+      "webhooks": {
+        "name": "Webhooks salientes",
+        "body": "Envía mensajes, pedidos, reservas y tickets nuevos a cualquier URL al momento."
+      },
+      "inbound": {
+        "name": "Webhooks entrantes",
+        "body": "Da a cualquier herramienta una URL que crea contactos, pedidos, reservas o tickets en Sendly."
+      },
+      "api": {
+        "name": "API REST",
+        "body": "Lee y escribe contactos, conversaciones y mensajes con claves de API."
+      },
+      "shopify": {
+        "name": "Shopify",
+        "body": "Apunta un webhook de pedidos de Shopify a un webhook entrante con el preajuste de Shopify."
+      },
+      "woocommerce": {
+        "name": "WooCommerce",
+        "body": "Añade un webhook entrante con el preajuste de WooCommerce en WooCommerce › Ajustes › Avanzado › Webhooks."
+      },
+      "zapier": {
+        "name": "Zapier",
+        "body": "Usa \"Webhooks by Zapier\" para recibir eventos de Sendly o enviar datos a un webhook entrante."
+      },
+      "make": {
+        "name": "Make y n8n",
+        "body": "Usa un Custom webhook (Make) o un nodo Webhook (n8n) en cualquier dirección."
+      },
+      "sheets": {
+        "name": "Google Sheets",
+        "body": "Registra pedidos o leads en una hoja con Zapier, Make o n8n."
+      },
+      "gcal": {
+        "name": "Google Calendar",
+        "body": "Sincronización en ambos sentidos de reservas con los calendarios del equipo."
+      },
+      "stripe": {
+        "name": "Enlaces de pago de Stripe",
+        "body": "Enlaces de pago para pedidos con Stripe."
+      }
+    },
+    "events": {
+      "groups": {
+        "message": "Mensajes",
+        "conversation": "Conversaciones",
+        "contact": "Contactos",
+        "order": "Pedidos",
+        "booking": "Reservas",
+        "ticket": "Tickets"
+      },
+      "list": {
+        "message": {
+          "received": "Un cliente envió un mensaje",
+          "status_updated": "Un mensaje enviado se entregó, se leyó o falló"
+        },
+        "conversation": {
+          "created": "Empezó una conversación nueva"
+        },
+        "contact": {
+          "created": "Se añadió un contacto"
+        },
+        "order": {
+          "created": "Se creó un pedido",
+          "updated": "Cambió el estado, el pago o los artículos de un pedido"
+        },
+        "booking": {
+          "created": "Se hizo una reserva",
+          "updated": "Una reserva se cambió de hora, se confirmó, se completó o se canceló"
+        },
+        "ticket": {
+          "created": "Se abrió un ticket",
+          "updated": "Cambió el estado, la prioridad o el responsable de un ticket"
+        }
+      }
+    },
+    "outbound": {
+      "loadFailed": "No se pudieron cargar los webhooks",
+      "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+      "testOk": "Prueba entregada · HTTP {status} en {ms} ms",
+      "testFailed": "La prueba falló: {reason}",
+      "confirmDelete": "¿Eliminar el webhook a {url}? También se borra su registro.",
+      "deleted": "Webhook eliminado",
+      "title": "Webhooks salientes",
+      "description": "Sendly envía un evento JSON firmado a tu URL cuando ocurre algo. Úsalo con Zapier, Make, n8n, tu servidor o cualquier herramienta con webhooks.",
+      "add": "Añadir webhook",
+      "emptyTitle": "Aún no hay webhooks salientes",
+      "emptyHint": "Añade una URL y elige eventos. Cada envío va firmado para que compruebes que viene de Sendly.",
+      "eventsCount": "{count, plural, =1 {1 evento} other {# eventos}}",
+      "autoDisabled": "Desactivado tras fallos repetidos",
+      "paused": "En pausa",
+      "lastDelivery": "Último envío {when}",
+      "neverDelivered": "Aún sin envíos",
+      "failures": "{count, plural, =1 {1 fallo seguido} other {# fallos seguidos}}",
+      "test": "Probar",
+      "more": "Más acciones",
+      "edit": "Editar",
+      "viewActivity": "Ver actividad",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "confirmRotate": "¿Crear un secreto de firma nuevo? El anterior deja de funcionar al instante.",
+      "rotate": "Nuevo secreto de firma",
+      "delete": "Eliminar",
+      "howTitle": "Cómo verificar los envíos",
+      "howBody": "Cada petición lleva la cabecera X-Sendly-Signature: t es la hora de envío y v1 es un HMAC-SHA256 de \"t.body\" con tu secreto. Rechaza peticiones de más de 5 minutos. Responde con cualquier 2xx en menos de 5 segundos.",
+      "secretTitle": "Guarda tu secreto de firma",
+      "secretBody": "Cópialo ahora. Por seguridad no podemos volver a mostrarlo; puedes crear uno nuevo después.",
+      "secretDone": "Ya lo guardé",
+      "updated": "Webhook actualizado",
+      "created": "Webhook creado",
+      "editTitle": "Editar webhook",
+      "addTitle": "Añadir webhook saliente",
+      "dialogDesc": "Sendly enviará por POST los eventos que elijas a esta URL.",
+      "url": "URL de destino",
+      "urlHint": "Debe empezar por https://",
+      "name": "Nombre",
+      "namePlaceholder": "p. ej. Zapier – pedidos nuevos",
+      "events": "Eventos",
+      "selectNone": "Quitar todos",
+      "selectAll": "Elegir todos",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "create": "Crear webhook"
+    },
+    "inbound": {
+      "loadFailed": "No se pudieron cargar los webhooks entrantes",
+      "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+      "confirmDelete": "¿Eliminar \"{name}\"? Su URL dejará de funcionar.",
+      "deleted": "Webhook entrante eliminado",
+      "title": "Webhooks entrantes",
+      "description": "Cada webhook tiene su propia URL secreta. Todo lo que envíe JSON a ella crea aquí un contacto, pedido, reserva o ticket.",
+      "add": "Añadir webhook entrante",
+      "emptyTitle": "Aún no hay webhooks entrantes",
+      "emptyHint": "Elige un preajuste como Shopify, WooCommerce o un formulario web y pega la URL en esa herramienta.",
+      "actions": {
+        "contact": {
+          "upsert": "Crea contactos"
+        },
+        "order": {
+          "create": "Crea pedidos"
+        },
+        "booking": {
+          "create": "Crea reservas"
+        },
+        "ticket": {
+          "create": "Crea tickets"
+        },
+        "event": {
+          "only": "Inicia automatizaciones y flujos"
+        },
+        "message": {
+          "send_template": "Envía una plantilla de WhatsApp"
+        }
+      },
+      "paused": "En pausa",
+      "received": "{count, plural, =0 {Aún no ha llegado nada} =1 {1 petición} other {# peticiones}}",
+      "rejected": "{count, plural, =1 {1 rechazada} other {# rechazadas}}",
+      "lastReceived": "la última {when}",
+      "example": "Cómo usarlo",
+      "more": "Más acciones",
+      "editMapping": "Editar nombre y mapeo",
+      "viewActivity": "Ver actividad",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "confirmRotate": "¿Crear una URL nueva? La anterior deja de funcionar al instante.",
+      "rotate": "Nueva URL",
+      "delete": "Eliminar",
+      "exampleTitle": "Enviar datos a {name}",
+      "exampleBody": "Envía JSON (o un formulario) por POST a esta URL. Mantenla privada: cualquiera con la URL puede enviar datos.",
+      "exampleBodyLabel": "Cuerpo de ejemplo",
+      "customMappingNote": "Este webhook lee los campos según tu propio mapeo. Envía el JSON que genere tu herramienta.",
+      "curlLabel": "Pruébalo",
+      "responseNote": "Sendly responde 200 con el id del registro nuevo. El mismo external_id enviado dos veces no cambia nada y devuelve el primer registro. Los teléfonos necesitan + y el código de país.",
+      "done": "Hecho",
+      "presets": {
+        "sendly-contact": "Contactos (formato Sendly)",
+        "sendly-order": "Pedidos (formato Sendly)",
+        "sendly-booking": "Reservas (formato Sendly)",
+        "sendly-ticket": "Tickets (formato Sendly)",
+        "shopify-order": "Pedidos de Shopify",
+        "woocommerce-order": "Pedidos de WooCommerce",
+        "form-lead": "Formulario web / leads",
+        "notify-template": "Enviar una plantilla de WhatsApp (notificaciones)",
+        "event-only": "Solo iniciar automatizaciones / flujos"
+      },
+      "updated": "Webhook entrante actualizado",
+      "created": "Webhook entrante creado",
+      "editTitle": "Editar webhook entrante",
+      "addTitle": "Añadir webhook entrante",
+      "dialogDesc": "Elige de dónde vienen los datos. Puedes ajustar qué campo del JSON rellena cada campo de Sendly.",
+      "source": "Origen de los datos",
+      "creates": "{what} en Sendly",
+      "name": "Nombre",
+      "namePlaceholder": "p. ej. Formulario de contacto de la web",
+      "hideMapping": "Ocultar mapeo de campos",
+      "showMapping": "Personalizar mapeo de campos",
+      "mappingHint": "Ruta en el JSON entrante, como customer.phone o line_items. Separa varias rutas con comas para probarlas en orden (en el nombre se unen). Déjalo vacío para usar el nombre del propio campo.",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "create": "Crear webhook",
+      "lastPayload": "Última petición recibida {when}",
+      "pickTemplateFirst": "Elige la plantilla a enviar",
+      "phoneFormat": "Formato del teléfono",
+      "countryCode": "Código de país por defecto",
+      "phoneModes": {
+        "digits": "Con código de país, + opcional (917029622169)",
+        "plus": "Debe empezar por + (+917029622169)",
+        "country": "Números locales, añadir código de país (01711…)"
+      },
+      "phoneModeHints": {
+        "digits": "917029622169 y +917029622169 funcionan. Los números locales como 01711… se rechazan.",
+        "plus": "El más estricto: todo lo que no lleve + se rechaza.",
+        "country": "A los números sin + ni 00 se les añade este código de país. Se quitan los ceros iniciales."
+      },
+      "templateToSend": "Plantilla a enviar",
+      "templateHelp": "Rellena cada {slot} con texto o un campo de la petición, p. ej. {exEventName}. Envía antes una petición de prueba para elegir campos de una lista.",
+      "templateHelpWithSample": "Elige campos de la última petición con el botón {icon}, p. ej. {exEventAmount}.",
+      "addTags": "Etiquetas para el contacto (opcional)",
+      "eventOnlyHelp": "No guarda nada por sí solo. Crea una Automatización o un Flujo con el disparador \"Webhook entrante recibido\" para decidir qué pasa."
+    },
+    "razorpay": {
+      "saveFailed": "No se pudieron guardar los ajustes de Razorpay",
+      "connected": "Razorpay conectado",
+      "confirmDisconnect": "¿Desconectar Razorpay? Los enlaces existentes siguen funcionando, pero los pedidos no se marcarán como pagados.",
+      "disconnected": "Razorpay desconectado",
+      "title": "Conectar Razorpay",
+      "description": "Usa tu cuenta de Razorpay para enviar enlaces de pago. Encontrarás las claves en Razorpay Dashboard › Account & Settings › API keys.",
+      "keyId": "Key ID",
+      "keySecret": "Key secret",
+      "keepSecret": "Déjalo vacío para mantener el guardado",
+      "webhookTitle": "Marcar pedidos como pagados automáticamente",
+      "webhookSteps": "En Razorpay › Webhooks, añade esta URL, marca payment_link.paid, define un secreto y pega el mismo secreto abajo.",
+      "webhookSecret": "Secreto del webhook",
+      "disconnect": "Desconectar",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "connect": "Conectar"
+    },
+    "activity": {
+      "resent": "Enviado de nuevo",
+      "resendFailed": "El reenvío falló: {reason}",
+      "title": "Actividad de webhooks",
+      "description": "Envíos y peticiones entrantes de los últimos 30 días.",
+      "refresh": "Actualizar",
+      "filters": {
+        "all": "Todo",
+        "outbound": "Salientes",
+        "inbound": "Entrantes",
+        "failed": "Fallidos"
+      },
+      "filteredOne": "Solo un webhook",
+      "empty": "Aún no hay nada.",
+      "outbound": "Saliente",
+      "inbound": "Entrante",
+      "ok": "Entregado",
+      "failed": "Falló",
+      "request": "Cuerpo de la petición",
+      "response": "Respuesta",
+      "resend": "Reenviar"
     }
   }
 }

@@ -1,9 +1,19 @@
 "use client"
 
 import {
+  EventTriggerFields,
+  TemplateParams,
+  VariableContext,
+  VariableField,
+  eventPathsOf,
+  groupsForTrigger,
+  useInboundHooks,
+} from "@/components/automations/event-fields"
+import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react"
@@ -160,7 +170,13 @@ const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
   { value: "new_contact_created" },
   { value: "conversation_assigned" },
   { value: "tag_added" },
-  { value: "time_based" },
+  { value: "webhook_received" },
+  { value: "order_created" },
+  { value: "order_status_changed" },
+  { value: "payment_status_changed" },
+  { value: "booking_created" },
+  { value: "booking_status_changed" },
+  { value: "ticket_created" },
 ]
 
 function cid(): string {
@@ -573,80 +589,6 @@ function DealPipelineFields({
 /** Template dropdown showing approved templates by name + language,
  *  storing both template_name and language. Falls back to manual name +
  *  language inputs when no approved templates are synced yet. */
-function SendTemplateFields({
-  templateName,
-  language,
-  onChange,
-  t,
-}: {
-  templateName: string
-  language: string
-  onChange: (patch: { template_name: string; language: string }) => void
-  t: ReturnType<typeof useTranslations>
-}) {
-  const { templates } = useResources()
-
-  if (templates.length === 0) {
-    return (
-      <>
-        <FieldBlock label={t("templates.templateNameLabel")}>
-          <Input
-            value={templateName}
-            onChange={(e) =>
-              onChange({ template_name: e.target.value, language })
-            }
-            className="bg-muted text-foreground"
-          />
-        </FieldBlock>
-        <FieldBlock label={t("templates.languageLabel")}>
-          <Input
-            value={language}
-            onChange={(e) =>
-              onChange({ template_name: templateName, language: e.target.value })
-            }
-            className="bg-muted text-foreground"
-          />
-        </FieldBlock>
-      </>
-    )
-  }
-
-  // Encode name + language in the option value so two templates that
-  // share a name across languages stay distinct.
-  const toValue = (name: string, lang: string) => `${name}::${lang}`
-  const current = templateName ? toValue(templateName, language) : ""
-  const hasMatch = templates.some(
-    (t) => toValue(t.name, t.language ?? "en_US") === current,
-  )
-
-  return (
-    <FieldBlock label={t("templates.templateLabel")}>
-      <select
-        value={current}
-        onChange={(e) => {
-          const [name, lang] = e.target.value.split("::")
-          onChange({ template_name: name ?? "", language: lang ?? "" })
-        }}
-        className={SELECT_CLASS}
-      >
-        <option value="">{t("templates.select")}</option>
-        {templates.map((tmpl) => {
-          const lang = tmpl.language ?? "en_US"
-          return (
-            <option key={tmpl.id} value={toValue(tmpl.name, lang)}>
-              {tmpl.name} ({lang})
-            </option>
-          )
-        })}
-        {current && !hasMatch && (
-          <option value={current}>
-            {t("templates.unknown", { name: templateName, lang: language || t("templates.unknownLang") })}
-          </option>
-        )}
-      </select>
-    </FieldBlock>
-  )
-}
 
 // ------------------------------------------------------------
 // Main builder component
@@ -782,10 +724,14 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
         <div className="absolute inset-0 bg-[radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
         <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-0 px-4 py-10">
           <ResourcesProvider>
+            <BuilderVariables trigger={state.trigger_type} config={state.trigger_config}>
             <TriggerCard
               type={state.trigger_type}
               config={state.trigger_config}
-              onTypeChange={(tVal) => patchTop("trigger_type", tVal)}
+              onTypeChange={(tVal) => {
+                patchTop("trigger_type", tVal)
+                patchTop("trigger_config", {})
+              }}
               onConfigChange={(c) => patchTop("trigger_config", c)}
               t={t}
             />
@@ -800,6 +746,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
               deleteStepAt={deleteStepAt}
               moveStepAt={moveStepAt}
             />
+            </BuilderVariables>
           </ResourcesProvider>
         </div>
       </div>
@@ -810,6 +757,28 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
 // ------------------------------------------------------------
 // Trigger card
 // ------------------------------------------------------------
+
+/** Variables offered by every field depend on the trigger. */
+function BuilderVariables({
+  trigger,
+  config,
+  children,
+}: {
+  trigger: AutomationTriggerType
+  config: Record<string, unknown>
+  children: ReactNode
+}) {
+  const hooks = useInboundHooks()
+  const value = useMemo(() => {
+    const hookId = config.inbound_webhook_id as string | undefined
+    const sample =
+      trigger === "webhook_received"
+        ? (hooks ?? []).find((h) => !hookId || h.id === hookId)?.last_payload
+        : undefined
+    return { groups: groupsForTrigger(trigger), eventPaths: eventPathsOf(sample) }
+  }, [trigger, config, hooks])
+  return <VariableContext.Provider value={value}>{children}</VariableContext.Provider>
+}
 
 function TriggerCard({
   type,
@@ -835,11 +804,11 @@ function TriggerCard({
           onClick={() => setOpen((v) => !v)}
           className="flex w-full items-center gap-3 px-4 py-3 text-left"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-blue-500/10 text-blue-400">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
             <Zap className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] uppercase tracking-wide text-blue-300">{t("trigger")}</div>
+            <div className="text-[11px] uppercase tracking-wide text-blue-700 dark:text-blue-300">{t("trigger")}</div>
             <div className="truncate text-sm font-medium text-foreground">
               {t(`triggers.${type}.label`)}
             </div>
@@ -859,7 +828,10 @@ function TriggerCard({
                 onChange={(e) => onTypeChange(e.target.value as AutomationTriggerType)}
                 className="w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none"
               >
-                {TRIGGER_OPTIONS.map((o) => (
+                {(type === "time_based"
+                  ? [...TRIGGER_OPTIONS, { value: "time_based" as AutomationTriggerType }]
+                  : TRIGGER_OPTIONS
+                ).map((o) => (
                   <option key={o.value} value={o.value}>
                     {t(`triggers.${o.value}.label`)}
                   </option>
@@ -891,6 +863,7 @@ function TriggerCard({
                 />
               </div>
             )}
+            <TriggerEventFields type={type} config={config} onConfigChange={onConfigChange} />
             {type === "time_based" && (
               <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">
@@ -914,6 +887,19 @@ function TriggerCard({
       </div>
     </div>
   )
+}
+
+function TriggerEventFields({
+  type,
+  config,
+  onConfigChange,
+}: {
+  type: AutomationTriggerType
+  config: Record<string, unknown>
+  onConfigChange: (c: Record<string, unknown>) => void
+}) {
+  const hooks = useInboundHooks()
+  return <EventTriggerFields trigger={type} config={config} onChange={onConfigChange} hooks={hooks} />
 }
 
 function KeywordMatchConfig({
@@ -1337,9 +1323,43 @@ function ConditionEditor({
           <option value="contact_field">{t("config.subjects.contact_field")}</option>
           <option value="message_content">{t("config.subjects.message_content")}</option>
           <option value="time_of_day">{t("config.subjects.time_of_day")}</option>
+          <option value="field">{t("config.subjects.field")}</option>
         </select>
       </FieldBlock>
-      {subject !== "message_content" && (
+      {subject === "field" && (
+        <>
+          <FieldBlock label={t("config.fieldPathLabel")}>
+            <VariableField
+              value={(cfg.operand as string) ?? ""}
+              onChange={(v) => set({ operand: v.replace(/^\{\{\s*|\s*\}\}$/g, "") })}
+              placeholder="event.amount"
+            />
+          </FieldBlock>
+          <FieldBlock label={t("config.operatorLabel")}>
+            <select
+              value={(cfg.operator as string) ?? "equals"}
+              onChange={(e) => set({ operator: e.target.value })}
+              className="w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm text-foreground"
+            >
+              {["equals", "not_equals", "contains", "greater_than", "less_than", "is_set", "is_empty"].map((op) => (
+                <option key={op} value={op}>
+                  {t(`config.operators.${op}`)}
+                </option>
+              ))}
+            </select>
+          </FieldBlock>
+          {cfg.operator !== "is_set" && cfg.operator !== "is_empty" && (
+            <FieldBlock label={t("config.valueLabel")}>
+              <Input
+                value={(cfg.value as string) ?? ""}
+                onChange={(e) => set({ value: e.target.value })}
+                className="bg-muted text-foreground"
+              />
+            </FieldBlock>
+          )}
+        </>
+      )}
+      {subject !== "message_content" && subject !== "field" && (
         <FieldBlock label={t("config.operandLabel")}>
           <Input
             placeholder={
@@ -1403,11 +1423,12 @@ function StepEditor({
     case "send_message":
       return (
         <FieldBlock label={t("config.messageText")}>
-          <Textarea
+          <VariableField
+            multiline
+            rows={4}
             value={(cfg.text as string) ?? ""}
-            onChange={(e) => set({ text: e.target.value })}
+            onChange={(v) => set({ text: v })}
             placeholder={t("config.placeholderMessageText")}
-            className="min-h-24 bg-muted text-foreground"
           />
         </FieldBlock>
       )
@@ -1450,12 +1471,22 @@ function StepEditor({
       )
     case "send_template":
       return (
-        <SendTemplateFields
-          templateName={(cfg.template_name as string) ?? ""}
-          language={(cfg.language as string) ?? ""}
-          onChange={(patch) => set(patch)}
-          t={t}
-        />
+        <FieldBlock label={t("templates.templateLabel")}>
+          <TemplateParams
+            templateName={(cfg.template_name as string) ?? ""}
+            language={(cfg.language as string) ?? ""}
+            params={Object.keys((cfg.variables as Record<string, string>) ?? {})
+              .sort((a, b) => Number(a) - Number(b))
+              .map((k) => (cfg.variables as Record<string, string>)[k])}
+            onChange={(patch) =>
+              set({
+                template_name: patch.template_name,
+                language: patch.language,
+                variables: Object.fromEntries(patch.params.map((v, i) => [String(i + 1), v])),
+              })
+            }
+          />
+        </FieldBlock>
       )
     case "add_tag":
     case "remove_tag":
@@ -1503,11 +1534,10 @@ function StepEditor({
             />
           </FieldBlock>
           <FieldBlock label={t("config.valueLabel")}>
-            <Input
+            <VariableField
               value={(cfg.value as string) ?? ""}
-              onChange={(e) => set({ value: e.target.value })}
+              onChange={(v) => set({ value: v })}
               placeholder={t.raw("config.placeholderValue")}
-              className="bg-muted text-foreground"
             />
           </FieldBlock>
         </>
@@ -1576,10 +1606,12 @@ function StepEditor({
             />
           </FieldBlock>
           <FieldBlock label={t("config.bodyTemplateLabel")}>
-            <Textarea
+            <VariableField
+              multiline
+              rows={4}
               value={(cfg.body_template as string) ?? ""}
-              onChange={(e) => set({ body_template: e.target.value })}
-              className="min-h-20 bg-muted font-mono text-xs text-foreground"
+              onChange={(v) => set({ body_template: v })}
+              placeholder='{"name": "{{contact.name}}", "amount": "{{event.amount}}"}'
             />
           </FieldBlock>
         </>
@@ -1640,7 +1672,7 @@ function previewFor(
     }
     case "condition": {
       const subject = String(step.step_config.subject ?? "?")
-      const label = ["tag_presence", "contact_field", "message_content", "time_of_day"].includes(subject)
+      const label = ["tag_presence", "contact_field", "message_content", "time_of_day", "field"].includes(subject)
         ? t(`config.subjects.${subject}`)
         : subject
       return t("preview.when", { subject: label })
